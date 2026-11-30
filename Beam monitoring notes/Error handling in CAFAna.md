@@ -93,12 +93,7 @@ To get the exact error of `u/n` instead of 0: fill `Σw` and `Σw²` per bin for
 
 Added to the ratio pad on 2026-11-30 (`band_u` in `MakeCompHists`, drawn with `E2` behind the points).
 
-**Physical meaning.** If H1 is true, the varied sample is physically the nominal reweighted at −1σ. Even then, the red points would not sit exactly on the blue ones: nominal and varied are two independent MC samples with finite statistics. The band shows how much they are expected to scatter for that reason alone. About 68% of red points should fall inside it, about 95% within twice its width. It is the bin-by-bin, visual version of the χ²(H1) test.
-
-Reading it:
-- Red points scattered in and out, no trend: compatible with H1 (χ²/ndf ≈ 1).
-- A run of consecutive points all above or all below: the reweight does not describe the varied sample there.
-- Band narrower than `|r_u − 1|`: the horn-current effect is resolved bin by bin. Wider (vertices: 1.5–1.8% vs a ~1% effect): it shows only when bins are combined.
+**Physical meaning.** If H1 is true, the varied sample is physically the nominal reweighted at −1σ. Even then, the red points would not sit exactly on the blue ones: nominal and varied are two independent MC samples with finite statistics. The band shows how much they are expected to scatter for that reason alone. About 68% of red points should fall inside it, about 95% within twice its width. It is the bin-by-bin, visual version of the χ²(H1) test. How to read it on the HornCurrent plots, and the pulls built from it: [[HornCurrent reweight vs varied sample#All statistics (2026-11-30)]].
 
 What it is not:
 - Not a horn-current uncertainty or a systematic. Only the MC (GENIE event) statistics of the two samples; it shrinks as `1/√N`.
@@ -125,7 +120,7 @@ To judge by eye, measure the red point's distance from the band centre in units 
 \sigma_{\text{band}} = r_u \sqrt{\frac{s_v}{u} + \left(\frac{\sigma_n}{n}\right)^2}
 ```
 
-5. `Draw("E2")` draws a box per bin, full bin width, from `r_u − σ_band` to `r_u + σ_band`. Bins with `u ≤ 0` or `n ≤ 0` are set to 0 (outside the 0.8–1.2 range).
+5. `Draw("E2")` draws a box per bin, full bin width, from `r_u − σ_band` to `r_u + σ_band`. Bins with `u ≤ 0` or `n ≤ 0` get no band.
 
 **Example, Enu bin 10** (`n = 20152`; `r_u ≈ 0.99` is illustrative, so `u ≈ 19950`):
 - `s_v/u = 1.0206 / 19950 ≈ 5.12e-5`
@@ -161,23 +156,8 @@ The effect is below 1σ in each bin and only shows up when bins are combined in 
 - Fix for vertices: rebin (e.g. 20 bins → < 1% per bin).
 - More files help slowly: errors scale as `1/√N`.
 
-Consistency check on normalisation: total ratio error `√(1/286844 + 1/295924) ≈ 0.26%`. The 1.07% deficit after POT scaling is ≈ 4σ, i.e. χ² ≈ 17, matching the vertex Δχ² (17.3 Z, 16.8 X). The vertex Δχ² is all normalisation.
-
-## Results (2026-11-30, nominal 7.275e18 POT, varied 7.1279e18 POT)
-
-| Variable | χ² H0 | χ² H1 | Δχ² full | Δχ² shape only |
-|---|---|---|---|---|
-| Reco Enu, 2–8 GeV | 52.4 / 15 | 9.39 / 15 | 43.0 (~6.6σ) | 19.7 (~4.4σ) |
-| Vertex Z | 55.9 / 47 | 38.6 / 47 | 17.3 (~4.2σ) | 0.21 |
-| Vertex X | 53.4 / 34 | 36.6 / 34 | 16.8 (~4.1σ) | −0.20 |
-
-- The −1σ reweight describes the varied sample (H1 p-values 0.35–0.86; χ²/ndf ≈ 1, so errors are neither under- nor overestimated).
-- Energy: real shape effect at ~4.4σ.
-- Vertices: normalisation only (~1.1%), no shape effect, as expected.
-- Stable with respect to the previous run with fewer nominal files (Δχ² full 45.6 → 43.0, shape 21.3 → 19.7).
+Results obtained with these errors (χ² tables, plots, pulls): [[HornCurrent reweight vs varied sample#All statistics (2026-11-30)]].
 
 ## Next
 
-- [ ] Rebin vertex Z / X to ~20 bins.
-- [x] Draw the expected statistical band around universe 1 / nominal (H1) in the ratio pad (2026-11-30, see [[#Expected statistical band under H1]]).
 - [ ] If the universe histogram's own error is ever needed: use `√Σw²` (per-event weights), not `√(content)`.

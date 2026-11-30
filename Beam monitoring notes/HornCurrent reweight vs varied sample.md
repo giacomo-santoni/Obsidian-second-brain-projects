@@ -402,6 +402,91 @@ So H0's p = 0.046 in 2–8 GeV ≈ 2σ.
 - [ ] Find out which horn current (kA) was used for `horn_current_neg`, vs the table's 1σ.
 - [ ] If possible, get a +1σ varied sample for the linearity test.
 
+## All statistics (2026-11-30)
+
+The −1σ HornCurrent reweight describes the full-statistics varied sample. In energy there is a real shape effect at ~4.4σ; on the vertices only a ~1.1% normalisation effect. How the errors, the band and the χ² are built: [[Error handling in CAFAna]].
+
+### Setup
+
+- Samples: `sandreco_v1.2.1`, nominal `CAF_fluxsyst.flat`, varied `horn_current_neg/CAF.flat`. Selection νμ CC + SAND FV.
+- POT: nominal 7.275e18, varied 7.1279e18 (varied/nominal = 0.97978).
+- Events: 295924 nominal, 286844 varied (raw ratio 0.969316; after POT scaling 0.98932).
+- Variables: reco Enu (χ² on 2–8 GeV), reco vertex Z (2000–2900 cm), reco vertex X (−500–500 cm).
+
+### Results
+
+| Variable | χ² H0 | χ² H1 | Δχ² full | Δχ² shape only |
+|---|---|---|---|---|
+| Reco Enu, 2–8 GeV | 52.4 / 15 | 9.39 / 15 | 43.0 (~6.6σ) | 19.7 (~4.4σ) |
+| Vertex Z | 55.9 / 47 | 38.6 / 47 | 17.3 (~4.2σ) | 0.21 |
+| Vertex X | 53.4 / 34 | 36.6 / 34 | 16.8 (~4.1σ) | −0.20 |
+
+- The −1σ reweight describes the varied sample: H1 p-values 0.35–0.86, χ²/ndf ≈ 1, so the errors are neither under- nor overestimated.
+- Energy: H0 is rejected even shape only (29.0/14, p = 0.010); H1 is fine (9.34/14).
+- Vertices: no shape effect, as expected (the horn current should not move the vertex distribution inside SAND).
+- Stable with respect to the earlier run with fewer nominal files (7.1248e18 POT): Δχ² full 45.6 → 43.0, shape only 21.3 → 19.7.
+
+**Normalisation check.** Total ratio error `√(1/286844 + 1/295924) ≈ 0.26%`. The 1.07% deficit after POT scaling is ≈ 4σ, i.e. χ² ≈ 17. This matches the vertex Δχ² (17.3 Z, 16.8 X): on the vertices the Δχ² is all normalisation.
+
+**Per-bin sensitivity.** The ratio error per bin is ~1% on the energy peak, ~1.8% (Z) and ~1.5% (X) on the vertices, against a ~1% effect. On the vertices the effect is below 1σ per bin and shows only when bins are combined.
+
+### Reco energy: ratio with the H1 band
+
+Expected statistical band under H1 = how much varied/nominal should scatter around universe 1 / nominal from MC statistics alone, if the varied sample were exactly the nominal reweighted at −1σ.
+
+Reading the band:
+- Red points scattered in and out, no trend: compatible with H1.
+- A run of consecutive points all above or all below: the reweight does not describe the varied sample there.
+- Band narrower than `|r_u − 1|`: the horn-current effect is resolved bin by bin. Wider (vertices): it shows only when bins are combined.
+
+What the energy plot shows (values read by eye):
+- **Overall**: red points scatter around the band as expected from statistics, no systematic trend over most of the spectrum.
+- **3.5–5.5 GeV**: the −1σ universe dips to ≈ 0.97, on the falling edge of the focusing peak, and ≈ 1 elsewhere. The red points follow the dip, and the band is narrow there (~±1%). This drives the shape Δχ² ≈ 20.
+- **4.5–5.5 GeV, to check**: red points look slightly lower than blue (≈ 0.935–0.95 vs ≈ 0.97). Two or three consecutive bins sit at or just below the lower edge of the band. Could be a fluctuation (the overall χ² is good), but they are consecutive and on the same side: does the reweight slightly underestimate the depth of the dip?
+- **Above 8 GeV**: no effect (blue ≈ 1); the band widens to ±3–4% as statistics drop. Two outliers, ≈ 0.89 at 13 GeV and ≈ 0.87 at 19 GeV (~2.5–3σ): plausible over ~30 bins, and outside the χ² range.
+- **First bin (0–0.4 GeV)**: red ≈ 0.82, but the band is ~±10% and statistics are low. Not significant.
+
+To test the 4.5–5.5 GeV region, a χ² on 4–6 GeV and a pull pad were added to the macro (not yet run).
+
+### Pulls vs H1
+
+**Definition.** The pull is the distance between what is observed and what a hypothesis predicts, in units of the expected error:
+
+```latex
+\text{pull} = \frac{r_v - r_u}{\sigma_{\text{band}}}
+```
+
+- `r_v`: observed varied/nominal.
+- `r_u`: H1 prediction, universe 1 / nominal.
+- `σ_band`: expected statistical scatter under H1.
+
+A pull of −2 means the observed ratio is 2σ below the H1 prediction. Pulls put all bins on the same scale, which matters because the band width changes: ~±1% on the peak, ~±4% at 15 GeV. A 1% deviation is 1σ on the peak and 0.25σ in the tail.
+
+**If H1 is true** (and the errors are right), pulls follow a Gaussian with mean 0 and width 1:
+- ~68% within ±1;
+- ~95% within ±2;
+- almost nothing beyond ±3 (about one point every ten plots with 30 bins);
+- signs alternate at random, no runs.
+
+**What can go wrong:**
+
+| Pattern in the pulls | Meaning |
+|---|---|
+| Run of consecutive points on the same side | H1 gets the shape wrong there (the case to check at 4.5–5.5 GeV) |
+| All shifted from 0 the same way | Normalisation problem |
+| Spread much wider than ±1 | Errors underestimated, or H1 wrong everywhere |
+| Spread much narrower than ±1 | Errors overestimated, or samples not independent |
+
+**Link with χ².** `χ² = Σ pull²` (the χ² uses the error of `r_v` instead of `σ_band`, almost identical). So χ²(H1) = 9.4/15 summarises in one number what the pulls show bin by bin. The pulls also show *where* the deviations are and whether neighbouring bins agree, which the χ² loses: squaring and summing ignores the sign and the bin order.
+
+**Verdict on the dip.** If the 4.5–5.5 GeV pulls show three or more consecutive points around −1.5 or −2, and χ²(H1) on 4–6 GeV has a low p-value, the reweight really underestimates the depth of the dip.
+
+### Next
+
+- [ ] Rerun and record the pulls and χ²(H1) on 4–6 GeV.
+- [ ] Rebin vertex Z / X to ~20 bins (< 1% error per bin).
+
 ## Related
+- [[Error handling in CAFAna]]
 - [[Flux systematics weights]]
 - [[Beam monitoring]]
