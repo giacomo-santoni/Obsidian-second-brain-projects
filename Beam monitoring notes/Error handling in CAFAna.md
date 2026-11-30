@@ -50,7 +50,7 @@ Conclusions:
 1. **Nominal and varied histograms**: errors from `ToTH1(pot_n)`, i.e. `s·√N_raw` (above).
 2. **Varied / nominal ratio** (`c.r_v`): `TH1::Divide`, independent samples:
    `σ_r² = r²·(σ_v²/v² + σ_n²/n²)`. Correct: nominal and varied are separate MC productions. Drawn as the red points (`E1 X0`).
-3. **Universe / nominal ratio** (`c.r_us`): errors set to 0 on purpose. The universe uses the same events as the nominal, reweighted, so the statistical fluctuations are almost fully correlated and cancel in the ratio.
+3. **Universe / nominal ratio** (`c.r_us`): errors set to 0 on purpose. The universe uses the same events as the nominal, reweighted, so the statistical fluctuations are almost fully correlated and cancel in the ratio. Details in [[#Why universe / nominal has zero error]].
 4. **χ²** (`Chi2Range`): `χ² = Σ (r_v − model)² / σ_r²`, with only the error of `r_v`.
    - H0: model = 1 (horn current has no effect).
    - H1: model = universe 1 / nominal (the varied sample is the nominal reweighted at −1σ).
@@ -60,6 +60,85 @@ Conclusions:
 6. **Δχ² → σ**: `σ ≈ √Δχ²`, a rough estimate valid for two simple hypotheses.
 
 **Not included**: the statistics of the beam simulation. Both the reweight weights and the varied flux come from beam simulations with their own fluctuations, shared by all events and not reduced by more GENIE files.
+
+## Why universe / nominal has zero error
+
+The universe is not a new sample: it is the nominal's events, reweighted. Its statistical fluctuations move together with the nominal's (they are correlated), so they cancel in the ratio.
+
+**What "correlated" means.** In one bin:
+- Nominal: N events, weight 1 each → `n = N`.
+- Universe 1: the **same** N events, weight `wᵢ = w[0] − (w[1] − w[0])` each → `u = Σwᵢ ≈ w̄·N`.
+
+If the MC happens to put 20300 events in bin 10 instead of 20152, the nominal goes to 20300 and the universe goes to ≈ `w̄·20300`. The ratio stays ≈ `w̄`. When the number of events fluctuates, both move the same way by the same relative amount.
+
+The varied sample is independent instead: a random excess in the nominal is not in the varied. There the errors add in quadrature, which is what `Divide` assumes.
+
+**The true error of u/n.** With `Cov(u, n) = Σwᵢ` (each event adds `wᵢ` to `u` and 1 to `n`), error propagation gives:
+
+```latex
+\frac{\sigma(u/n)}{u/n} = \frac{\sigma_w / \bar{w}}{\sqrt{N}}
+```
+
+- `σ_w` is the spread of the weights **inside the bin**. The ratio fluctuates only because of *which* events land in the bin, not *how many*.
+- The HornCurrent weight varies slowly with energy, so inside a 0.4 GeV bin the weights are almost equal. Example: `σ_w/w̄ ≈ 0.5%`, `N ≈ 20000` → ≈ 0.004%. Negligible against a ~1% effect and 1–2% error bars.
+- Treating `u` and `n` as independent (plain `Divide`) would give ≈ `√(2/N)` ≈ 1%: large and wrong, because it counts the same fluctuation twice.
+
+So 0 is a very good approximation. The true error is small but not zero; it would grow only for very wide bins where the weight changes quickly.
+
+**The nominal statistics are not lost.** The H1 test compares `r_v − r_u = (v − u)/n`. The nominal's fluctuations already enter once, through the error of `r_v` (`Divide` on two independent samples). Giving `r_u` an error too would count them twice.
+
+To get the exact error of `u/n` instead of 0: fill `Σw` and `Σw²` per bin for the universe's events separately. `ToTH1` does not do this in the way needed here, because it ignores the covariance with the nominal.
+
+## Expected statistical band under H1
+
+Added to the ratio pad on 2026-11-30 (`band_u` in `MakeCompHists`, drawn with `E2` behind the points).
+
+**Physical meaning.** If H1 is true, the varied sample is physically the nominal reweighted at −1σ. Even then, the red points would not sit exactly on the blue ones: nominal and varied are two independent MC samples with finite statistics. The band shows how much they are expected to scatter for that reason alone. About 68% of red points should fall inside it, about 95% within twice its width. It is the bin-by-bin, visual version of the χ²(H1) test.
+
+Reading it:
+- Red points scattered in and out, no trend: compatible with H1 (χ²/ndf ≈ 1).
+- A run of consecutive points all above or all below: the reweight does not describe the varied sample there.
+- Band narrower than `|r_u − 1|`: the horn-current effect is resolved bin by bin. Wider (vertices: 1.5–1.8% vs a ~1% effect): it shows only when bins are combined.
+
+What it is not:
+- Not a horn-current uncertainty or a systematic. Only the MC (GENIE event) statistics of the two samples; it shrinks as `1/√N`.
+- Not the uncertainty of the reweight prediction. The blue points have ≈ 0 error, and beam-simulation statistics are not included.
+
+To judge by eye, measure the red point's distance from the band centre in units of the band half-width. Don't also add the red bar: the band already holds both samples' statistics.
+
+**Calculation, per bin.**
+
+1. Centre: `r_u = u / n` (clone of `r_us[0]`), with `u` = universe 1 and `n` = nominal, both at `pot = pot_n`.
+2. Expected varied error under H1. At `pot_n` the varied should contain `u` events. Its histogram is the raw sample times `s_v = pot_n / POT_varied` (= 7.275e18 / 7.1279e18 ≈ 1.0206).
+
+| Step | Formula |
+|---|---|
+| Expected raw varied events | `N_v,raw = u / s_v` |
+| Poisson error on raw | `√(u / s_v)` |
+| Error after scaling (× s_v) | `σ_v = √(s_v · u)` |
+| Relative error squared | `(σ_v / u)² = s_v / u` |
+
+3. Nominal error: `σ_n / n` from `ToTH1` (here `s = 1`, so `1/√n`).
+4. Independent samples → relative errors add in quadrature:
+
+```latex
+\sigma_{\text{band}} = r_u \sqrt{\frac{s_v}{u} + \left(\frac{\sigma_n}{n}\right)^2}
+```
+
+5. `Draw("E2")` draws a box per bin, full bin width, from `r_u − σ_band` to `r_u + σ_band`. Bins with `u ≤ 0` or `n ≤ 0` are set to 0 (outside the 0.8–1.2 range).
+
+**Example, Enu bin 10** (`n = 20152`; `r_u ≈ 0.99` is illustrative, so `u ≈ 19950`):
+- `s_v/u = 1.0206 / 19950 ≈ 5.12e-5`
+- `(σ_n/n)² = 1/20152 ≈ 4.96e-5`
+- sum ≈ `1.008e-4`, root ≈ 0.0100 → `σ_band ≈ 0.0099` (±1%).
+
+**Band vs red error bars.** The red bars (`Divide`) use the same formula with the **observed** varied content `v` instead of `u`: `(σ_r/r)² = s_v/v + (σ_n/n)²`. Since `v` and `u` differ by ~1%, the widths are almost identical. The difference is conceptual: the band is the scatter predicted by H1, independent of how the observed varied sample fluctuated. The χ² uses the error of `r_v`, numerically almost the same.
+
+**Approximations.**
+- Gaussian, symmetric ±1σ: fine with thousands of events per bin.
+- No per-event weights, so errors are `√N` (checked by the control test).
+- `u` taken as exact: its own fluctuation ≈ `(σ_w/w̄)/√N`, negligible (see [[#Why universe / nominal has zero error]]).
+- Beam-simulation statistics not included.
 
 ## `utils.h`
 
@@ -100,5 +179,5 @@ Consistency check on normalisation: total ratio error `√(1/286844 + 1/295924) 
 ## Next
 
 - [ ] Rebin vertex Z / X to ~20 bins.
-- [ ] Draw the expected statistical band around universe 1 / nominal (H1) in the ratio pad.
+- [x] Draw the expected statistical band around universe 1 / nominal (H1) in the ratio pad (2026-11-30, see [[#Expected statistical band under H1]]).
 - [ ] If the universe histogram's own error is ever needed: use `√Σw²` (per-event weights), not `√(content)`.
