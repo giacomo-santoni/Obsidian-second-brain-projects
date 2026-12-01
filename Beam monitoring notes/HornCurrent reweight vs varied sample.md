@@ -446,7 +446,7 @@ What the energy plot shows (values read by eye):
 - **Above 8 GeV**: no effect (blue ≈ 1); the band widens to ±3–4% as statistics drop. Two outliers, ≈ 0.89 at 13 GeV and ≈ 0.87 at 19 GeV (~2.5–3σ): plausible over ~30 bins, and outside the χ² range.
 - **First bin (0–0.4 GeV)**: red ≈ 0.82, but the band is ~±10% and statistics are low. Not significant.
 
-To test the 4.5–5.5 GeV region, a χ² on 4–6 GeV and a pull pad were added to the macro (not yet run).
+To test the 4.5–5.5 GeV region, a χ² on 4–6 GeV and a pull pad were added to the macro. Outcome in [[#Pulls on reco energy (rerun, 2026-11-30)]]: the suspicion is not confirmed.
 
 ### Pulls vs H1
 
@@ -479,11 +479,35 @@ A pull of −2 means the observed ratio is 2σ below the H1 prediction. Pulls pu
 
 **Link with χ².** `χ² = Σ pull²` (the χ² uses the error of `r_v` instead of `σ_band`, almost identical). So χ²(H1) = 9.4/15 summarises in one number what the pulls show bin by bin. The pulls also show *where* the deviations are and whether neighbouring bins agree, which the χ² loses: squaring and summing ignores the sign and the bin order.
 
-**Verdict on the dip.** If the 4.5–5.5 GeV pulls show three or more consecutive points around −1.5 or −2, and χ²(H1) on 4–6 GeV has a low p-value, the reweight really underestimates the depth of the dip.
+**Criterion for the dip.** If the 4.5–5.5 GeV pulls show three or more consecutive points around −1.5 or −2, and χ²(H1) on 4–6 GeV has a low p-value, the reweight really underestimates the depth of the dip.
+
+### Pulls on reco energy (rerun, 2026-11-30)
+
+The pulls are compatible with H1 over the whole spectrum, and the reweight follows the dip. Values read by eye from the plot.
+
+**4.5–5.5 GeV (the dip).** Pulls ≈ −2.0 at 4.6 GeV, then ≈ −0.9, −0.2, +0.3. One borderline bin, not a run. Between 3.4 and 4.2 GeV, where universe 1 dips to ≈ 0.97, all pulls are within ±1. No sign that the reweight underestimates the depth of the dip. The earlier impression of several bins below the band came from reading the ratio by eye. χ²(H1) on 4–6 GeV: numbers still to be recorded.
+
+**Pull distribution (~50 bins, 0–20 GeV).**
+
+| | Observed | Expected under H1 |
+|---|---|---|
+| Within ±1 | ~34 (68%) | 68% |
+| Beyond ±2 | ~3 (6%): 4.6 GeV (−2.0), 13 GeV (−3.2), 19 GeV (−2.6) | 5% |
+
+- No visible offset from 0; signs alternate well on the peak.
+- The −3.2 at 13 GeV alone has p ≈ 0.1%, but the chance that at least one of 50 bins reaches 3.2σ is ~7%: plausible.
+
+**13–14.5 GeV, to keep an eye on.** Four consecutive negative pulls (≈ −3.2, −0.9, −1.7, −1.5), ratio ≈ 0.94–0.96. It is the only same-sign run in the plot. Not treated as a signal:
+- noticed after looking at the data, and a run of four in 50 bins often happens by chance;
+- universe 1 ≈ 1 there, so it is unrelated to the horn current;
+- outside the χ² range, low statistics.
+
+The right check is whether it persists in an independent sample, not a χ² on 12–15 GeV chosen after the fact.
 
 ### Next
 
-- [ ] Rerun and record the pulls and χ²(H1) on 4–6 GeV.
+- [ ] Record χ²(H1) on 4–6 GeV from the rerun output.
+- [ ] Check whether the 13–14.5 GeV deficit persists with an independent sample.
 - [ ] Rebin vertex Z / X to ~20 bins (< 1% error per bin).
 
 ## Related
