@@ -511,6 +511,7 @@ The right check is whether it persists in an independent sample, not a χ² on 1
 - [ ] Rebin vertex Z / X to ~20 bins (< 1% error per bin).
 
 ## Related
+- [[Other possible less sensitive observables]]
 - [[Error handling in CAFAna]]
 - [[Flux systematics weights]]
 - [[Beam monitoring]]
