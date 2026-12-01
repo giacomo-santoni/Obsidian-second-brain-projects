@@ -504,11 +504,52 @@ The pulls are compatible with H1 over the whole spectrum, and the reweight follo
 
 The right check is whether it persists in an independent sample, not a χ² on 12–15 GeV chosen after the fact.
 
+**χ² on 4–6 GeV (falling edge), from the 2026-12-01 output.**
+
+| Test | χ² / ndf | p |
+|---|---|---|
+| H0 | 31.1 / 5 | 9e-6 |
+| H1 | 5.57 / 5 | 0.35 |
+| H0 shape only | 5.05 / 4 | 0.28 |
+| H1 shape only | 4.28 / 4 | 0.37 |
+| Δχ² full / shape only | 25.5 (~5.0σ) / 0.78 (~0.9σ) | |
+
+H1 is fine on the falling edge (p = 0.35): the reweight does not underestimate the depth of the dip. On 4–6 GeV alone there is no shape power; the shape information comes from the wider 2–8 GeV range.
+
+### Plots (rerun 2026-12-01)
+
+Same samples and selection (νμ CC + SAND FV). The reco vertex spectra had been switched to `kNuMuCC` (no FV) for a while; FV restored for this run. The same macro now also makes the muon p, E and θ plots: [[Other possible less sensitive observables]].
+
+![[2026-12-01_energy_reco.png]]
+*Run of 2026-12-01 09:15. Reco Enu, 50 bins over 0–20 GeV; χ² on 2–8 GeV and 4–6 GeV. Same numbers as in [[#Results]] (Δχ² full 43.0, shape only 19.7).*
+
+**Vertices with FV: normalisation.**
+
+| | Events (nominal POT) | Ratio to nominal |
+|---|---|---|
+| Nominal | 318 578 | 1 |
+| Varied | 315 388 | 0.9900 |
+| Universe 1 (−1σ) | 315 606 | 0.9907 |
+
+Varied / universe 1 = 0.9993: the −1σ reweight reproduces the ~1% deficit. Universe 1 / nominal is flat at ≈ 0.991 along both Z and X: no position dependence, as expected.
+
+![[2026-12-01_z_vertices_FV.png]]
+*Run of 2026-12-01 09:15. Reco vertex Z, 100 bins over 2000–2900 cm, νμ CC + SAND FV. The peak at 2160–2190 cm is the front ECAL (200 < r < 230 cm); the dense region at 2200–2300 cm is probably GRAIN; then the tracker up to ≈ 2580 cm.*
+
+**Z, to keep an eye on.** The first 7–8 bins (≈ 2165–2220 cm, front ECAL and start of GRAIN) all have negative pulls (−0.4 to −1.7), while in the tracker the pulls lean positive. Without the FV cut there was a similar run of negative pulls in the upstream dense region (≈ 2060–2110 cm, pulls down to −2.1). Each time alone it is not significant, but it is the second time. Test, decided now: χ² of H1 separately for the upstream dense region and the tracker.
+
+![[2026-12-01_x_vertices_FV.png]]
+*Run of 2026-12-01 09:15. Reco vertex X, 100 bins over −250–250 cm, νμ CC + SAND FV (|x| < 169 cm). Pulls without structure; a few around −1.5 to −2 near the edges.*
+
+**Caveat on the event counts.** The 295 924 nominal events quoted in [[#Setup]] are the reco Enu histogram integral over 0–20 GeV, without under/overflow. The FV selection has 318 578 interactions in total: ≈ 22 650 (7.1%) have `Enu.calo` > 20 GeV or ≤ 0. Same for both samples, so H0 vs H1 is unaffected, but it looks large for the LBNF flux: worth checking.
+
 ### Next
 
-- [ ] Record χ²(H1) on 4–6 GeV from the rerun output.
+- [x] Record χ²(H1) on 4–6 GeV from the rerun output (5.57 / 5, p = 0.35).
 - [ ] Check whether the 13–14.5 GeV deficit persists with an independent sample.
 - [ ] Rebin vertex Z / X to ~20 bins (< 1% error per bin).
+- [ ] Vertex Z: χ² of H1 separately for the upstream dense region (front ECAL + GRAIN) and the tracker.
+- [ ] Print the fraction of selected events with `Enu.calo` > 20 GeV and ≤ 0.
 
 ## Related
 - [[Other possible less sensitive observables]]

@@ -5,7 +5,7 @@ date: 2026-12-01
 
 # Other possible less sensitive observables
 
-Besides reco Enu, which observables are sensitive to a HornCurrent shift in SAND? Tested: reco Enu vs vertex X (reasoning only), muon p_T vs p_L (2D), reco Enu vs inelasticity y (2D), muon p and E (1D). Same comparison as in [[HornCurrent reweight vs varied sample]]: `horn_current_neg` varied sample vs nominal reweighted at −1σ.
+Besides reco Enu, which observables are sensitive to a HornCurrent shift in SAND? Tested: reco Enu vs vertex X (reasoning only), muon p_T vs p_L (2D), reco Enu vs inelasticity y (2D), muon p, E and angle θ (1D). Same comparison as in [[HornCurrent reweight vs varied sample]]: `horn_current_neg` varied sample vs nominal reweighted at −1σ.
 
 **Conclusion.** None of them beats the shape of reco Enu in 1D. In both 2D maps the −1σ effect is a vertical band (it depends only on the energy variable), which is what a flux effect should look like. The 2D maps are useful as a check of the *pattern* of the effect, not to gain sensitivity.
 
@@ -25,6 +25,7 @@ Besides reco Enu, which observables are sensitive to a HornCurrent shift in SAND
 | Muon p_T vs p_L (2D, first binning) | 180 | 27.1 (~5.2σ) | 6.0 (~2.5σ) | 0.90 |
 | Muon p (1D, 0–20 GeV) | 50 | 23.6 (~4.9σ) | 4.6 (~2.1σ) | 0.76 |
 | Muon E (1D, 0–20 GeV) | 50 | 23.6 (~4.9σ) | 4.6 (~2.1σ) | 0.73 |
+| Muon θ w.r.t. beam (1D, 0–90°) | 45 | 19.5 (~4.4σ) | 1.9 (~1.4σ) | 0.09 |
 
 How to read it:
 - **Most of the sensitivity is normalisation** (full vs shape only). The total event count depends on the POT accounting and on the absolute flux normalisation, which in real data have uncertainties of several %. The robust number for beam monitoring is the shape-only one.
@@ -115,6 +116,9 @@ Binning: p_L edges 0, 1, 2, 3, 4, 5, 6, 8, 10 GeV; p_T 6 bins over 0–1.5 GeV; 
 - **Pulls vs H1**: almost all within ±2, no structure.
 - χ²: table above. Shape-only Δχ² 8.4, compatible with p_μ 1D (4.6) within the fluctuations.
 
+![[2026-12-01_muon_pT_pL_48bins.png]]
+*Run of 2026-12-01 08:19, νμ CC + SAND FV, 48 bins. Top left: nominal events; top right: varied / nominal; bottom left: universe 1 (−1σ) / nominal; bottom right: pull of varied/nominal vs H1. Ratio scale 0.95–1.05, white = < 200 nominal events.*
+
 **Interpretation.** p_T adds no flux sensitivity: the information is in the projection on p_L, which is essentially p_μ. The 2D is a pattern check (flux-like = vertical band).
 
 ## Reco Enu vs y
@@ -140,15 +144,53 @@ Binning: Enu edges 0, 1, …, 8, 10, 20 GeV; y 5 bins over 0–1 (50 bins). χ²
 - **Nominal panel**: the 10–20 GeV column looks very populated only because the bin is 10× wider (colour = events per bin, not density).
 - χ²: table above. Shape-only Δχ² 21.6 vs 19.7 for Enu 1D: same within the fluctuations (±9).
 
+![[2026-12-01_enu_y.png]]
+*Run of 2026-12-01 08:19, νμ CC + SAND FV, 10 × 5 bins. Same four panels as p_T vs p_L. In the nominal panel the colour is events per bin, so the wide 10–20 GeV column looks over-populated.*
+
 ### Interpretation
 
 - **y adds no sensitivity to the horn current**, as expected: the horn current changes the flux, i.e. how many neutrinos arrive at each energy. At fixed Eν the y distribution is set only by the cross section, which does not change. Hence the vertical band.
 - **But it is a useful consistency check**: H1 also describes the varied sample in y (shape only p = 0.44). The flux reweight reproduces the full reduced-current simulation in the energy–inelasticity correlation too, not only in the energy spectrum.
 - **Potential use: flux vs cross section.** A cross-section systematic (e.g. a GENIE dial acting on y) should give a pattern that depends on y (horizontal or diagonal), while the horn current gives a vertical band. If that is confirmed, Enu vs y can tell a beam change from a cross-section mismodelling, which is the key question for beam monitoring.
 
+## Muon p, E and θ (1D)
+
+Still in the macro (`my_analysis_syst.C`), same selection νμ CC + SAND FV, primary reco muon (`kIsRecoMuon`).
+
+### Muon momentum and energy
+
+Shape-only Δχ² 4.6 (~2.1σ) for both: the muon carries only part of the Eν information, so the shape effect is diluted compared with reco Enu (19.7). The two plots are almost identical, as expected (E ≈ p for these muons).
+
+![[2026-12-01_muon_momentum.png]]
+*Run of 2026-12-01 09:15. Reco muon momentum, 50 bins over 0–20 GeV.*
+
+![[2026-12-01_muon_energy.png]]
+*Run of 2026-12-01 09:15. Reco muon energy, 50 bins over 0–20 GeV.*
+
+### Muon angle w.r.t. the beam
+
+Variable `kRecoPartThetaBeamDeg`: θ = acos(p_L / |p|), with p_L in the beam frame (rotation by `kBeamAngle = 0.101` rad, see [[#Beam frame: why the rotation is needed]]). 45 bins of 2° over 0–90°; χ² on the full 0–90° range, decided before looking at the plot.
+
+| Test | χ² / ndf | p |
+|---|---|---|
+| H0 | 76.8 / 45 | 0.002 |
+| H1 | 57.2 / 45 | 0.10 |
+| H0 shape only | 58.9 / 44 | 0.066 |
+| H1 shape only | 57.0 / 44 | 0.090 |
+| Δχ² full / shape only | 19.5 (~4.4σ) / 1.9 (~1.4σ) | |
+
+- **Shape of the distribution**: peak at ≈ 6–8°, long tail to 90°. The first bin (0–2°) is low because the solid angle near 0 is small (sin θ factor): the expected shape in the beam frame.
+- **No shape sensitivity**: universe 1 / nominal is almost flat (≈ 0.989 at 10–20°, ≈ 0.993 elsewhere). The full Δχ² is normalisation, in line with the vertices with FV. The angle is the least shape-sensitive observable tried, as expected: it depends on Eν only indirectly.
+- **H1 a bit worse than usual**: χ²/ndf = 57/45 (p = 0.10), 6 of 45 pulls beyond ±2 (13%, vs 5% expected). At 10–20° the pulls zig-zag between neighbouring bins (−2.6, −2.0, +1.3, −1.0, +2.8, −1.7). Not significant, but an alternating pattern can come from bin migration with bins narrow compared with the angular resolution. Test: 4° bins.
+- **Backward muons?** The nominal has 318 578 selected interactions (from the vertex plots) but 307 930 muons in 0–90°: ≈ 10 600 (3.3%) have θ > 90°. With exactly one primary muon per interaction these are "backward" muons; for few-GeV CC this looks too many, could be tracks reconstructed with the wrong direction. Check: axis 0–180°.
+
+![[2026-12-01_muon_theta.png]]
+*Run of 2026-12-01 09:15. Reco muon angle w.r.t. the beam, 2° bins.*
+
 ## Next
 
 - [ ] Compare the Enu vs y pattern of HornCurrent with a cross-section systematic (needs xsec weights in the CAFs).
+- [ ] Muon θ: rebin to 4° (zig-zag at 10–20°) and extend the axis to 0–180° (backward muons, possible direction flips).
 - [ ] If the 2D maps are reused: show the nominal panel as events / bin area.
 - [ ] Use the same selection (with or without FV) for all variables when comparing Δχ² full.
 
