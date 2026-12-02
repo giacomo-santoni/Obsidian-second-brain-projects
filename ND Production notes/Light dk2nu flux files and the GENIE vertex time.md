@@ -26,6 +26,37 @@ Per 1e13 POT (5 files each):
 
 The flux shift gives only about +2% at truth level, but about +13% after reconstruction. The difference is entirely in reconstruction efficiency.
 
+### Plots (full statistics)
+
+Made with `lblpwgtools/bm_analysis/my_analysis.C` (diagnostics block, `kRunDiagnostics`) on the whole `0000000/` of both samples: 7.3e18 POT nominal, 7.1e18 POT varied. The varied sample is scaled to the nominal POT, so every ratio is a per-POT comparison. Originals in `workspace/bm_results_all_stats/horn_current_neg/plots/`.
+
+**1. Truth is fine.** All true interactions (`NuTruths()`), no reconstruction involved. The varied/nominal ratio vs true Eν is about 1 everywhere. In total there are 8.17M (nominal) vs 8.30M (varied) true interactions, so +1.7%. The excess is similar for every type: νμ CC 1.015, νμ NC 1.020, ν̄μ CC 1.020, ν̄μ NC 1.029, νe 1.011.
+
+![[2026-12-02_diag_truth_all_enu.png]]
+
+**2. Reco: the inclusive spectrum is different.** Reco `Enu.calo`, no cuts. The varied sample has +13% events (5.30M vs 5.99M including overflow). The ratio is flat at about 1.13, also above 10 GeV, where a horn-current change should have almost no effect.
+
+![[2026-12-02_reco_nu_energy.png]]
+
+**3. The excess is all in the NC-like category (no reconstructed muon).** Reco interactions split by what is reconstructed:
+
+| reco category | nominal | varied | v/n |
+|---|---|---|---|
+| no SAND particles | 0 | 0 | – |
+| 0 primary μ (NC-like) | 3 026 292 | 3 733 036 | **1.234** |
+| 1 μ, in FV | 318 578 | 315 388 | 0.990 |
+| 1 μ, out of FV | 1 955 757 | 1 938 579 | 0.991 |
+| ≥ 2 primary μ | 31 | 20 | – |
+| total | 5 300 658 | 5 987 023 | 1.129 |
+
+The extra +707k interactions all have 0 reconstructed muons. In truth they are NC (+188k), but mostly CC whose muon is not reconstructed (+463k νμ CC, +30k ν̄μ CC). This matches the yoke (Fe) interactions that are seen only through secondary activity (see below). Every reco interaction is matched to a different true interaction (no splitting), and the fraction of true interactions that are reconstructed goes from 64.9% (nominal) to 72.1% (varied).
+
+![[2026-12-02_diag_reco_category.png]]
+
+**4. Confirmed by the numuCC selection.** `kNuMuCC`: SAND particles and exactly one reconstructed primary muon. The ratio is about 0.99 and flat in energy (2.106M vs 2.087M in the plot range). Events with a reconstructed muon are visible anyway, so they do not depend on the late activity.
+
+![[2026-12-02_reco_energy_numu_cc.png]]
+
 ## Ruled out
 
 - **caffluxsyst**: the nominal sample from cafmaker and from caffluxsyst gives identical counts.
