@@ -28,7 +28,7 @@ The flux shift gives only about +2% at truth level, but about +13% after reconst
 
 ### Plots (full statistics)
 
-Made with `lblpwgtools/bm_analysis/my_analysis.C` (diagnostics block, `kRunDiagnostics`) on the whole `0000000/` of both samples: 7.3e18 POT nominal, 7.1e18 POT varied. The varied sample is scaled to the nominal POT, so every ratio is a per-POT comparison. Originals in `workspace/bm_results_all_stats/horn_current_neg/plots/`.
+Made with the diagnostics block of `lblpwgtools/bm_analysis/my_analysis.C` (`kRunDiagnostics`), on the whole `0000000/` of both samples. The block was then removed from the macro. Copy of the macro with it: `/exp/dune/app/users/gsantoni/beam_monitoring/my_analysis_with_diagnostics.C` (blocks marked `[diag]`). Samples: 7.3e18 POT nominal, 7.1e18 POT varied. The varied sample is scaled to the nominal POT, so every ratio is a per-POT comparison. Originals in `workspace/bm_results_all_stats/horn_current_neg/plots/`.
 
 **1. Truth is fine.** All true interactions (`NuTruths()`), no reconstruction involved. The varied/nominal ratio vs true Eν is about 1 everywhere. In total there are 8.17M (nominal) vs 8.30M (varied) true interactions, so +1.7%. The excess is similar for every type: νμ CC 1.015, νμ NC 1.020, ν̄μ CC 1.020, ν̄μ NC 1.029, νe 1.011.
 
