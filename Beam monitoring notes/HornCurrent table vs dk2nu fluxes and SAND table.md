@@ -1,0 +1,332 @@
+---
+tags: [beam-monitoring, sand, flux, systematics, dk2nu, duneanafluxtools, htcondor]
+date: 2026-12-04
+---
+
+# HornCurrent table vs dk2nu fluxes, and a SAND version of the table
+
+Summary of the work of 2026-12-04, which follows [[HornCurrent reweight vs varied sample]].
+
+The question was whether the HornCurrent weights in `duneanafluxtools/inputs/flux_variations_FD_and_PRISM_2023.root`, as caffluxweighter applies them, describe the varied flux sample `horn_current_neg` used in the SAND productions. If they do not, can we build a table that does?
+
+To answer it, I compared the **fluxes** themselves, computed from the dk2nu files, with the table. GENIE, edep-sim and reconstruction play no part in this comparison. The result was a new, SAND-specific table.
+
+How the weights are computed: [[Flux systematics weights]]. The event-level comparison and the equivalence test (μ fit, TOST): [[HornCurrent reweight vs varied sample]].
+
+> [!summary] Main conclusions
+> - The HornCurrent table **overestimates** the effect of ±1σ in SAND, by about 15–25 % for νμ at 2–8 GeV. In the flux, μ = 0.86 ± 0.02 for −1σ and 0.82 ± 0.02 for +1σ, where μ = 1 would mean the table is exact.
+> - The table is most likely built from the **HornCurrent293kAforPRISM** set (±3 kA around 293 kA), not from the 300 kA set our productions use. Its x slices also look **shifted by 0.5 m**, which is the ND-LAr offset. This is an inference and must be confirmed with the table authors.
+> - The event-level μ = 1.10 ± 0.17 agrees with the flux-level μ = 0.86 ± 0.02 within 1.4σ.
+> - I built a **SAND version of the table**: same file, with only `HornCurrent/ND_nu_<sp>_{4..7}` replaced. Each Δ is computed from the 300 kA ±1σ dk2nu files over the whole `volSAND`, mass-weighted, with x = 0 on the beam axis. caffluxweighter can use it without any code change.
+
+---
+
+## 1. Starting questions: ND-LAr slices and slices from −4 m
+
+**The slices are defined for ND-LAr, while my events are in SAND. Is that a problem?**
+
+FluxWeighter picks the slice as `4 + floor(|x|)`, where x is the vertex x in detector coordinates (m). The table does not know which detector the event is in. A SAND event at x gets the Δ that was computed for an ND-LAr position at the same x.
+
+This is a problem in two ways:
+- **Different distance from the target.** ND-LAr is at ~574 m, SAND at ~591 m. The same x corresponds to a slightly different off-axis angle, and the beam is not at the same height in the two detectors. At SAND the beam axis is ~0.7 m above the SAND centre.
+- **Different x convention.** The ND-LAr centre is at x = −0.5 m, while in SAND x = 0 is the beam axis. If the table slices are centred on ND-LAr, they are shifted by 0.5 m with respect to the beam in SAND.
+
+**Why do the slices start at −4?**
+
+`OffAxisTAxis` has edges −4, −3, …, 36 m, so slice i covers [−4 + i, −3 + i).
+- The table was built for DUNE-PRISM: ND-LAr moves off axis up to ~30+ m, and the range also covers a few metres on the other side of the axis.
+- caffluxweighter uses |x|, so slice 4 is |x| in [0, 1) m and **slices 0–3 are never used**.
+- In SAND only slices 4–7 are used, because the SAND box goes to |x| = 3.6 m.
+
+## 2. What ±1σ means in kA
+
+I read the `dkmeta/horncfg` byte of the dk2nu files. It is the horn current in kA modulo 256, signed for antineutrino mode.
+
+| set | horn current |
+|---|---|
+| official nominal (`OfficialEngDesignSept2021`), used for our nominal | 300 kA |
+| `HornCurrent_neg_1_sigma` (our varied sample) | 297 kA |
+| `HornCurrent_pos_1_sigma` | 303 kA |
+| `HornCurrent293kAforPRISM` nominal / neg / pos | 293 / 290 / 296 kA |
+| other nominals | 285 and 280 kA |
+
+So **1σ = 3 kA = 1 % of the nominal current**.
+
+## 3. Flux computation from the dk2nu files
+
+Script: `workspace/flux_level_check/flux_ratio_sand.py`, with subcommands `fill`, `merge` and `compare`.
+
+**Neutrino energy and weight at a point.** This is a port of `bsim::calcEnuWgt`, the function GENIE's GNuMIFlux uses:
+- E_ν = E\*/(γ(1 − β cos θ));
+- w = (R²/4r²) · emrat², with R = 100 cm;
+- a muon-polarisation correction for neutrinos from muon decay, which boosts with the muon decay momentum and then with the muon **production** momentum (`ppdxdz·pppz`, `ppdydz·pppz`, `pppz`)/`ppenergy`;
+- × `nimpwt`, normalised to POT via `dkmeta/pots`.
+
+**Validation.** On nominal files I compared with the stored `nuray` weights at the "LBNE NearDet" location (0, 0, 574 m): |dE/E| = 0 and |dw/w| ≤ 6e-5. The first version used the wrong muon momentum for the second boost and had dw/w up to 5.8.
+
+The varied files are "light" dk2nu: `nuray` and `ancestor` are not filled (−999999), but the decay block is complete. They cannot be validated this way; the code is the same.
+
+**Detector → beam coordinates.** From `GNuMIFlux.xml`, parameter set DUNEND:
+- rotation of −0.101 rad about x;
+- the detector point (0, 0.05387, 6.66) m maps to beam z = 562.1179 m;
+- y_b = cos θ · dy + sin θ · dz, and z_b = −sin θ · dy + cos θ · dz + Z_REF.
+
+**Geometry**, from `nd_hall_with_lar_tms_sand_stt1_v2026.03.06.gdml`:
+- SAND centre at (0, −2.38473, 23.91) m;
+- ND-LAr centre at (−0.5, −1.74, 6.66) m.
+
+**Samples.** POT are summed over the files used.
+
+| sample | dk2nu files | path |
+|---|---|---|
+| nominal 300 kA | 272 (2.72e8 POT) | `/storage/gpfs_data/neutrino/SAND/LBNF-DK2NU-FILES/v3r5p9/OfficialEngDesignSept2021/neutrino/flux/` |
+| −1σ (297 kA) | 1010 (1.01e9 POT) | `.../pweather_bfUncert2022_g4lbnf_v3r5p9_QGSP_BERT_OEDS21_HornCurrent_neg_1_sigma_neutrino/` |
+| +1σ (303 kA) | 1009 (1.009e9 POT) | `..._HornCurrent_pos_1_sigma_neutrino/` |
+
+The pweather datasets are in `/storage/gpfs_data/neutrino/pweather_bfUncert2022_g4lbnf_v3r5p9_QGSP_BERT_OEDS21/datasets/`.
+
+**Statistics used throughout.** For each energy bin, R = (varied/POT_v)/(nominal/POT_n) is compared with the table prediction P = 1 + σΔ.
+
+I fit the model 1 + μ(P − 1), so the fitted μ says how much of the predicted effect is actually there:
+- μ = 1: the table is exact;
+- μ = 0: there is no effect.
+
+The fit gives:
+- μ̂ = Σ(xy/e²)/Σ(x²/e²), with x = P − 1 and y = R − 1;
+- σ_μ = 1/√Σ(x²/e²).
+
+Here e is the error on R in each bin. δ90 = |μ̂ − 1| + 1.645 σ_μ is the equivalence margin at 90 % (TOST).
+
+> [!warning] χ² values are too large
+> The table itself has ~0.3 % noise per bin, which is not included in the errors, so the χ² are inflated. Compare μ values; do not read χ² probabilities literally.
+
+## 4. Test (a): ND-LAr plane, the table's own bins
+
+**Question.** Where the table is defined, are the varied fluxes equal to the table?
+
+**Method.** I computed the flux at the ND-LAr plane (beam z = 574 m), in each 1 m slice of the table:
+- x uniform in the slice, y uniform in ±1.5 m;
+- the flux is histogrammed in the table's own energy bins.
+
+This compares R bin by bin with 1 + σΔ.
+
+**Results** (νμ, 2–8 GeV, x convention of the table with no offset):
+
+| slices 4–6 combined | μ |
+|---|---|
+| −1σ (297 kA) | **0.885 ± 0.014** |
+| +1σ (303 kA) | **0.844 ± 0.015** |
+
+Per slice (−1σ), μ is 0.83 in slice 4, 0.92 in slice 5 and 0.95 in slice 6. Slices 1–3 (the negative-x side) give μ ≈ 0.75–0.78.
+
+The antineutrino and νe contributions are too small to say anything (σ_μ ≈ 0.25–0.5).
+
+**Important observation.** In the 3.5–5 GeV band:
+- the **flux** effect is symmetric in x around x = 0;
+- the **table** is symmetric around x = −0.5 m and more peaked on axis: Δ = 0.0457 in slice 3 against ~0.033 in the flux.
+
+![[2026-12-04_testA_ndplane_numu_slice4_neg.png]]
+
+## 5. Test (b): SAND volume, table applied as caffluxweighter does
+
+**Question.** Applied the way caffluxweighter applies it, does the table reproduce the varied flux in SAND?
+
+**Method.**
+- Points are uniform in the SAND fiducial cylinder (|x| < 1.69 m, r < 2 m).
+- Each point gets the prediction from slice `4 + floor(|x|)`, labelled "pred=|x|". As a variant, "pred=r" picks the slice from the distance to the beam axis.
+- R and the prediction are averaged over the volume.
+
+**Results** (νμ, all SAND, 2–8 GeV):
+
+| | ratio of totals | μ (pred=\|x\|) | μ (pred=r) |
+|---|---|---|---|
+| −1σ | 0.990 | **0.862 ± 0.023** | 0.936 ± 0.025 |
+| +1σ | 1.009 | **0.819 ± 0.024** | 0.887 ± 0.026 |
+
+- In SAND **the table predicts about 15–20 % more effect than the true flux variation.**
+- The +1σ effect is ~5 % smaller than the −1σ effect. That is a small non-linearity, which the table cannot represent because it uses w = 1 ± Δ.
+
+![[2026-12-04_testB_sand_flux_ratio_numu_all.png]]
+
+Results are in `workspace/flux_level_check/results_20261204_1306/`, in the files `compare_A_neg.txt`, `compare_D_pos.txt`, `plots_A_neg/` and `plots_D_pos/`.
+
+## 6. Offset test: are the table slices shifted by 0.5 m?
+
+**Hypothesis.** The table was made with slices in ND-LAr coordinates, shifted by 0.5 m with respect to the beam axis.
+
+**Method.**
+- The flux at the ND-LAr plane is filled in fine bins: x in 0.25 m bins from −5 to 6 m, |y| in 0.25 m bins up to 1.5 m, and E on the union of the table edges.
+- Afterwards, table slice i is rebuilt as x in [−4 + i + s, −3 + i + s) for s from −1 to 1 m in steps of 0.25.
+- This is repeated for |y| windows of 0.25, 0.5, 1.0 and 1.5 m.
+
+Code: `offset_test/offset_fill.py` and `offset_analysis.py`. Results: `offset_test/results_20261204_1335/`.
+
+**Results at 300 kA.**
+- At fixed |y| window, the best χ² is at **s = +0.5 m**.
+- The mean μ hardly changes with s: about 0.83 (−1σ) and 0.79 (+1σ) at s = 0.5 with |y| < 1.5 m.
+- The flux never reaches the table's on-axis peak of 0.046.
+
+So the offset explains the asymmetry, but not the size of the effect.
+
+> [!note] Do not choose the best window across different |y| windows
+> A narrow window has larger errors and therefore a smaller χ². Only compare χ² values computed with the same |y| window.
+
+![[2026-12-04_offset_profile_numu_300kA_neg.png]]
+
+## 7. Test with the 293 kA set
+
+I repeated the offset test with `HornCurrent293kAforPRISM_nominal`, `_neg_1_sigma` and `_pos_1_sigma`. Code and results are in `test_293kA/`, results in `test_293kA/results_20261204_1420/`.
+
+| s = +0.5 m | μ (−1σ) | μ (+1σ) |
+|---|---|---|
+| \|y\| < 1.5 m | 0.920 | 0.872 |
+| \|y\| < 0.25 m | **0.951** | **0.894** |
+
+With the 293 kA set and the 0.5 m shift, the table follows the flux slice by slice. The exception is the central slice: 0.045 in the table against 0.037–0.040 in the flux.
+
+**Interpretation, to be confirmed with the authors.** The table was probably built from the 293 kA set, with slices in ND-LAr coordinates shifted by 0.5 m. At 300 kA the real effect of ±3 kA is ~10 % smaller, so in SAND the table overestimates it by ~15 %.
+
+![[2026-12-04_offset_profile_numu_293kA_neg.png]]
+
+## 8. Why the event-level μ (1.10 ± 0.17) differs from the flux-level μ (0.86 ± 0.02)
+
+- The two agree within **1.4σ**: (1.10 − 0.86)/√(0.17² + 0.02²). Event statistics dominate, with ~1 % per bin against ~0.1 % for the flux.
+- **Hypothesis "the productions used a different subset of flux files": excluded.** I checked the GENIE logs in `beam_monitoring/data/log_beam_monitoring/{nominal,horn_current_neg}/run-genie/.../LOGS/`:
+  - Each `gevgen_fnal` job uses **one** dk2nu file, of 1e6 POT, to generate 7.5e15 POT, so the entries are reused many times.
+  - The nominal used 288 dk2nu files: 152 three times and 136 four times. Of these, 16 (`_00271` and onwards) are no longer in the folder.
+  - `horn_current_neg` used 1000 distinct files, all present.
+  - With this many files, which ones were used makes no difference to the flux at the 0.1 % level.
+- The event-level fit also involves the event selection and reconstruction, which smear energy across bins, so it is not directly the same quantity.
+
+## 9. SAND version of the HornCurrent table
+
+**Idea.** Build a file with the same structure as `flux_variations_FD_and_PRISM_2023.root`, where the HornCurrent ND tables come from the flux **in SAND** at 300 kA, with slices centred on the beam axis (x = 0). caffluxweighter uses it unchanged.
+
+### Choices
+
+- **Δ = (R₊ − R₋)/2**, the mean of the two directions.
+  - R₊ = Φ(303 kA)/Φ(300 kA) and R₋ = Φ(297 kA)/Φ(300 kA).
+  - The table holds a single Δ, and caffluxweighter gives 1 + Δ at +1σ and 1 − Δ at −1σ. The mean is the best linear approximation.
+  - Alternatives: Δ = R₊ − 1 reproduces +1σ exactly; Δ = 1 − R₋ reproduces our varied sample (−1σ) exactly.
+  - Since R₊ − 1 and 1 − R₋ differ by ~5 %, the mean reproduces −1σ to within ~2.5 % of the effect. That gives μ ≈ 1.03 instead of 1 in a closure test, which is invisible with the event statistics (±0.17).
+- **Only HornCurrent.** Each uncertainty must be computed from **its own** ±1σ dk2nu files, not always from HornCurrent_neg. I compared the table with the pweather folders:
+  - 42 of the 45 focusing parameters have ±1σ folders. DecayPipeTiltX/Y correspond to the folders `DecayPipeTiltX_DSOA` / `DecayPipeTiltY_DSOA`.
+  - In the table but with no folder: TargetDensity, TargetUpstreamDegredation and HornBDisplaceLongitudinalZ.
+  - In pweather but not in the table: BaffletScrapingInX/Y and HornBEccentricityXInducedBField.
+  - Hadron production (PCA) needs a different method.
+  - Extending the table to all parameters means ~84 000 dk2nu files. The code takes the parameter as input, so this can be done later.
+- **Energy binning: the original one.** FluxWeighter requires every focusing parameter to have the same energy binning in each slice, and otherwise throws "differing energy binning" (`duneanafluxtools/src/duneanafluxtools/FluxWeighter.cxx`, ~lines 180–200). We cannot choose our own bins.
+- **Region: the whole `volSAND`, mass-weighted.** The productions generate in the whole `volSAND` (`gevgen_fnal ... -t volSAND`), and the fiducial cut must remain a downstream choice.
+  - GENIE generates events in proportion to flux × density, so Δ in each |x| slice is the flux ratio averaged with the **mass density as weight**.
+  - The density map ρ(|x|, r) comes from the gdml with TGeo (`FindNode`), averaged over azimuth. Points outside `volSAND` count 0.
+  - The map is as expected: tracker ~0.2 g/cm³, ECAL barrel ~5–5.7 g/cm³ at r ≈ 2.0–2.3 m, yoke 7.87 g/cm³ at r ≈ 2.9–3.3 m, endcaps at |x| ≈ 1.75–3 m.
+  - Above |x| = 3 m there is only air, so slice 7 is irrelevant.
+- **Caveat.** The new table is built from the same dk2nu files as the varied sample. The event-level comparison with the new table is therefore a **closure test**: it checks reconstruction, selection and event statistics, and μ should come out ≈ 1. It is no longer an independent test of the table; that was done at flux level, above.
+
+### Code
+
+All in `workspace/flux_level_check/sand_table/`; see `README.txt` there.
+
+- `sand_fill.py` (HTCondor job, one list of dk2nu files):
+  - for each decay, one point per |x| stripe (0–1, 1–2, 2–3, 3–3.6 m), with a random sign of x;
+  - y and z uniform in ±3.4 m around the SAND axis;
+  - histograms of Σw and Σw² in |x| (0.25 m), r from the SAND axis (0.1 m) and E (union of the original table edges in slices 4–7).
+- `build_table.py`, run in the container with PyROOT:
+  - merges the parts and computes the density map, cached in `density_map.npz`;
+  - copies the original file and **overwrites only** `FluxParameters/Focussing/HornCurrent/ND_nu_{numu,numubar,nue,nuebar}/ND_nu_<sp>_{4,5,6,7}`, using `kOverwrite` so the keys keep the same cycle;
+  - sets the bin content to Δ and the bin error to the statistical error on Δ;
+  - reopens the file and checks it;
+  - writes `delta_table.txt`, `region_check.txt` and `delta_<flavour>.png`.
+- `make_jobs.sh`, `job_sand_fill.sh`, `submit_sand_table.sub.template` and `finish.sh`:
+  - 230 jobs of 10 files each (28 nominal, 101 neg, 101 pos), ~1.5 minutes per job;
+  - the logs are written directly to GPFS;
+  - `finish.sh [WEIGHTING=mass] [DELTA=mean] [RMIN=0] [RMAX=3.4]` builds variants from the same parts, with no rerun.
+
+Run: `results_20261204_1611/`. Table: `results_20261204_1611/table_mass_r0-3.4_mean/flux_variations_FD_and_PRISM_2023_SAND.root`. I added the `_SAND` suffix to the file name.
+
+### Results
+
+Flux-weighted Δ, 2–8 GeV:
+
+| flavour | slice (\|x\|) | original | R₊ − 1 | 1 − R₋ | **new** |
+|---|---|---|---|---|---|
+| νμ | 4 (0–1 m) | 0.0125 | 0.0094 | 0.0097 | **0.0096** |
+| νμ | 5 (1–2 m) | 0.0119 | 0.0086 | 0.0100 | **0.0093** |
+| νμ | 6 (2–3 m) | 0.0108 | 0.0081 | 0.0101 | **0.0091** |
+| νμ | 7 (3–4 m) | 0.0097 | 0.0086 | 0.0090 | **0.0088** |
+| ν̄μ | 4–7 | −0.001 | | | −0.0003 … −0.0025 (σ ≈ 0.0005–0.0008) |
+| νe | 4–7 | 0.002 | | | 0.001 … 0.004 (σ ≈ 0.002) |
+| ν̄e | 4–7 | −0.001 … −0.003 | | | −0.002 … −0.006 (σ ≈ 0.002) |
+
+For νμ the new Δ is ~20–25 % smaller than the original in slices 4–5 and ~10 % smaller in slices 6–7. This is consistent with tests (a), (b) and the 293 kA test.
+
+**Does a downstream fiducial cut change the weights?** `region_check.txt` gives the mass-weighted Δ (2–8 GeV) by region:
+
+| νμ slice | r < 2 m (inside the ECAL) | 2–3.4 m (ECAL + yoke) | whole |
+|---|---|---|---|
+| 4 | 0.0096 ± 0.0003 | 0.0096 ± 0.0003 | 0.0096 ± 0.0002 |
+| 5 | 0.0092 ± 0.0004 | 0.0094 ± 0.0003 | 0.0093 ± 0.0002 |
+| 6 | 0.0099 ± 0.0003 | 0.0087 ± 0.0002 | 0.0091 ± 0.0002 |
+| 7 | 0.0083 ± 0.0003 | 0.0091 ± 0.0002 | 0.0088 ± 0.0002 |
+
+The inner and outer regions agree in slices 4–5. In slices 6–7 they differ by ~0.001, which is ~10 % of the effect. For the other flavours the regions are compatible within errors. A fiducial cut chosen downstream therefore moves the νμ weights by at most ~10 % of the effect, and only at |x| > 2 m.
+
+![[2026-12-04_sand_table_delta_numu.png]]
+![[2026-12-04_sand_table_delta_numubar.png]]
+![[2026-12-04_sand_table_delta_nue.png]]
+![[2026-12-04_sand_table_delta_nuebar.png]]
+
+### Exactly what differs from the original file
+
+I checked this with an object-by-object comparison (uproot) of the original against `..._SAND.root`:
+- 38 562 objects in both files; none present in only one of them; no cycle or class changed.
+- **Exactly 16 histograms have different content**: `HornCurrent/ND_nu_{numu,numubar,nue,nuebar}/ND_nu_<sp>_{4,5,6,7}`.
+- Their binning is identical to the original. Under- and overflow stay 0.
+- Their errors: the original has 0, the new one has the statistical error on Δ. caffluxweighter only reads the content.
+- Everything else is identical:
+  - 29 144 TH1D, 7 896 TH1F, 381 TAxis and 1 125 directories;
+  - in particular the other slices, ND_nubar, the 280 kA spec run, FD, the other 44 focusing parameters and hadron production.
+
+For SAND FHC events, therefore, **only the HornCurrent weight changes**.
+
+### How to use it
+
+FluxWeighter has the file name **hard-coded** (`duneanafluxtools/src/duneanafluxtools/FluxWeighter.cxx`, lines 26–28):
+`$duneanafluxtools_ROOT/share/duneanafluxtools/inputs/flux_variations_FD_and_PRISM_2023.root`.
+
+The `_SAND` copy must be placed there with the original name, for example with a link:
+
+```bash
+mkdir -p <dir>/share/duneanafluxtools/inputs
+ln -s /storage/gpfs_data/neutrino/users/gsantoni/ND_Production_main/workspace/flux_level_check/sand_table/results_20261204_1611/table_mass_r0-3.4_mean/flux_variations_FD_and_PRISM_2023_SAND.root \
+      <dir>/share/duneanafluxtools/inputs/flux_variations_FD_and_PRISM_2023.root
+export duneanafluxtools_ROOT=<dir>
+caffluxweighter input.root output.root
+```
+
+## 10. Practical notes (HTCondor at CNAF)
+
+- Run `module load htc` before `condor_submit`. It sets the schedd and `CONDOR_SHARE=neutrino`; without it you get "AssignAccountingGroup not met".
+- Container: `workspace/containers/sand-dev-cpu_latest.sif`, which has Python 3.9, numpy 1.23, ROOT 6.36 and matplotlib, but no uproot.
+  - uproot and numpy 2 are installed in `flux_level_check/pylib/` (with `pip --target`) and used via `PYTHONPATH`.
+  - For PyROOT, use `PYTHONPATH=/opt/root/lib` instead of `pylib`: numpy 2 does not work with the container's ROOT.
+- Output files with absolute GPFS paths are not transferred back by condor, so the jobs write their logs directly to GPFS (`exec > ...`).
+- Each run generates its own `.sub` from a template with `sed` (`@RESULTS@`). Submit the generated file, not the template.
+
+## Open points
+
+- [ ] Ask the table authors (DUNE flux group, pweather files):
+  - which dk2nu set the table was built from (293 or 300 kA);
+  - the x convention (−0.5 m offset or not);
+  - the z and y region used;
+  - how Δ is defined (+1σ, mean, …).
+- [ ] Rerun caffluxweighter on the nominal CAFs with the SAND table, then redo the event-level μ fit (closure test, μ ≈ 1 expected).
+- [ ] If needed, extend the SAND table to the other 42 focusing parameters, each with its own ±1σ files.
+- [ ] Hadron production (PCA): different method, not done.
+
+## Related
+
+- [[HornCurrent reweight vs varied sample]]
+- [[Flux systematics weights]]
+- [[Beam monitoring]]
+- [[POT scan]]
