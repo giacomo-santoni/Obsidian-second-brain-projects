@@ -693,7 +693,35 @@ Still open (see [[Flux systematics weights]] and the sections above): the no-cut
 - [ ] Paste `mu_fit` into `my_analysis_syst.C`, run it, record μ̂, σ_μ, δ(90%) for 2–8, 4–6, 0–20 GeV (total and shape only).
 - [ ] Decide the tolerance δ from the beam-monitoring requirement, **before** looking at μ̂.
 - [ ] χ²(μ) scan plot `workspace/chi2_mu_scan.png`.
-- [ ] Flux-level comparison with dk2nu (varied/nominal at SAND vs 1 − Δ of the tables): the most powerful test of equivalence.
+- [ ] Flux-level comparison with dk2nu (varied/nominal at SAND vs 1 − Δ of the tables): the most powerful test of equivalence. Script ready, see below.
+
+## Flux-level check: script (2026-12-04)
+
+Script: `neutrino-01:/storage/gpfs_data/neutrino/users/gsantoni/ND_Production_main/workspace/flux_level_check/flux_ratio_sand.py` (python3 + uproot, numpy, scipy, matplotlib). It must run where the dk2nu files are (dunegpvm), because the `pweather_bfUncert2022_*` files are only on `/pnfs`.
+
+What it does:
+- `fill`: for each dk2nu decay, a random point in the SAND FV (cylinder r < 2 m around (0, −2.385, 23.91) m, |x| < 1.69 m, det coords) → neutrino energy and location weight × `nimpwt`, normalised to the dkmeta POT. Same formula as dk2nu `bsim::calcEnuWgt` (used by GENIE), including the muon polarisation. Also fills Σw·Δ of the HornCurrent ND FHC table with the slice from |x| (as caffluxweighter) and from r (distance from the beam axis scaled to the ND-LAr plane).
+- `compare`: R(E) = varied/nominal per POT with Σw² errors, the table prediction 1 + σΔ, χ² H0/H1, μ fit (total and shape only) and δ(90%), per flavour and per position category (|x| < 1, 1–2 m; r < 1, 1–2, > 2 m); plots with pulls.
+- Det → beam transformation from `GNuMIFlux.xml` (DUNEND): tilt −0.101 rad (beam going downward), det (0, 0.054, 6.66) m = beam z 562.12 m. With it, the beam axis at SAND is ~0.7 m above the SAND centre.
+
+Validation (on the official nominal files on neutrino-01):
+- `--validate`: E and weight at (0, 0, 574 m) agree with the `nuray` stored by g4lbnf to < 6e-5, for every parent including muons.
+- Self-test with two disjoint sets of 20 nominal files (2e7 POT each): χ²(H0) = 22.8/24, μ = −0.04 ± 0.11 (expected 0); −1σ rejected (χ²(H1) = 117/24). σ_μ ≈ 0.11 with 20 files per sample, so ~0.05 with ~100 files: better than the event level (≈ 0.15).
+- |x| vs r prediction with the real flux (numu, whole FV): differences ≤ 0.7% (largest +0.66% at 4.1 GeV, dip shallower with r), as estimated with the toy.
+
+Open before running:
+- Location of the varied files and their POT (light files: check that `dkmeta/pots` exists, otherwise `--pot-per-file`).
+- **Same production for nominal and varied?** The event-level nominal uses `OfficialEngDesignSept2021`, the varied `pweather_bfUncert2022_g4lbnf_v3r5p9`. If the bfUncert2022 set has its own nominal, use it as reference: otherwise R(E) also contains differences between the two beam productions, not only the horn current. Comparing the two nominals with each other is a useful check in itself.
+- Shift in kA of the varied sample vs 1σ of HornCurrent in the PRISM 2023 tables: if they differ, μ ≠ 1 is expected.
+
+```bash
+python3 flux_ratio_sand.py fill --label nominal --files '/path/nominal/*.dk2nu.root' \
+    --table flux_variations_FD_and_PRISM_2023.root --out nominal.npz --validate
+python3 flux_ratio_sand.py fill --label varied --files '/path/varied/*.root' \
+    --table flux_variations_FD_and_PRISM_2023.root --out varied.npz
+python3 flux_ratio_sand.py compare --nominal nominal.npz --varied varied.npz \
+    --sigma -1 --emin 2 --emax 8 --plots plots_flux
+```
 
 ## Related
 - [[Other possible less sensitive observables]]
