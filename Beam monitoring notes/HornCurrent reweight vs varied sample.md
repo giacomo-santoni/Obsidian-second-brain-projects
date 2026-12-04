@@ -338,6 +338,8 @@ Reporting caveat: choosing the range after looking at the data is mild tuning. H
 
 ## Next: fit of the effect size μ
 
+> [!tip] Superseded by [[#⚠️ Can the reweight replace the varied sample? Equivalence test (2026-12-03)]], which has the macro code and the current numbers.
+
 Instead of testing only μ = 0 (H0) and μ = 1 (H1), leave the size of the shift free:
 
 `model(μ) = 1 + μ · (r_u − 1)`
@@ -550,6 +552,148 @@ Varied / universe 1 = 0.9993: the −1σ reweight reproduces the ~1% deficit. Un
 - [ ] Rebin vertex Z / X to ~20 bins (< 1% error per bin).
 - [ ] Vertex Z: χ² of H1 separately for the upstream dense region (front ECAL + GRAIN) and the tracker.
 - [ ] Print the fraction of selected events with `Enu.calo` > 20 GeV and ≤ 0.
+
+## ⚠️ Can the reweight replace the varied sample? Equivalence test (2026-12-03)
+
+> [!important] Key point
+> The band, the pulls and χ²(H1) = 9.4/15 only show that the varied sample **does not reject** the −1σ reweight. They do **not** show that the two are equivalent. To replace the varied sample with the reweight you need an **equivalence test**: fix a tolerance δ, measure the effect size μ̂ ± σ_μ, and check that the 90% interval lies inside [1 − δ, 1 + δ].
+>
+> **Current estimate (not yet measured):** σ_μ ≈ 0.15 (total) / ≈ 0.23 (shape only). If μ̂ ≈ 1, the reweight reproduces the varied sample **within ~25% of the effect** (total) / ~37% (shape only) at 90% CL. That is ~0.9% absolute on the ratio in the dip, since the effect is ~3.5%. It is **not** "within 25% of the events". Today you **cannot** claim "within 10%".
+
+### The three tests and their null hypotheses
+
+| Test | Question | Null hypothesis | Result today |
+|---|---|---|---|
+| A: Δχ² = χ²(H0) − χ²(H1) | Is there an effect, and does it look like −1σ? | μ = 0 | Δχ² = 43, ~6.6σ (4.4σ shape only): an effect is there |
+| B: goodness of fit of H1 | Does the −1σ reweight describe the varied sample? | H1 exact (μ = 1, nothing else) | 9.4/15, p = 0.46: not rejected |
+| C: equivalence (μ fit) | Is the reweight right within δ? | \|μ − 1\| ≥ δ | **to do** |
+
+**What the numbers refer to.** "Data" = the varied MC (`horn_current_neg`, 7.13e18 POT, 286 844 events); reference = nominal MC (7.28e18 POT, 295 924 events). Selection νμ CC + SAND FV, reco Enu, 2–8 GeV (15 bins of 0.4 GeV). MC statistical errors only (`σ(r_v)` from both samples, ~1% per bin on the peak). "Low statistics" means few generated MC events.
+
+**Why A is not enough.** A compares only the two points μ = 0 and μ = 1. Expected `Δχ² ≈ (2μ − 1)·Σx²/e² ≈ (2μ − 1)·43`: a reweight off by 30% (μ = 0.7) would still give Δχ² ≈ 17, i.e. "H1 preferred at ~4σ".
+
+**Why B is not enough.** B looks for deviations in all 15 bins and dilutes its power: a true μ adds on average only `(1 − μ)²·43` to χ²(H1), while χ² with 15 ndf fluctuates by ±√30 ≈ ±5.5. Probability of rejecting H1 at 5% (Σx²/e² = 43):
+
+| True μ | Power of B (GOF, 15 ndf) | Power of the test μ = 1 (fit, 1 ndf) |
+|---|---|---|
+| 0.9 | 6% | 10% |
+| 0.8 | 10% | 26% |
+| 0.7 | 17% | 50% |
+| 0.6 | 31% | 75% |
+| 0.5 | 49% | 91% |
+| 0.3 | 85% | ~100% |
+
+B remains useful because it sees *any* deviation (e.g. a shifted dip), while the μ fit only sees the amplitude. They are complementary.
+
+### The μ fit
+
+Model `model(μ) = 1 + μ·(r_u − 1)`, per bin `x = r_u − 1`, `y = scale·r_v − 1`, `e = scale·σ(r_v)`:
+
+```
+χ²(μ) = Σ (y − μx)²/e² = χ²_min + (μ − μ̂)²/σ_μ²
+μ̂   = Σ(x·y/e²) / Σ(x²/e²)
+σ_μ = 1 / √Σ(x²/e²)          ← depends only on the errors: it is the resolution of the test
+```
+
+- Correction to an earlier shortcut: `χ²(0) − χ²(1) = (2μ̂ − 1)/σ_μ²`, which equals 1/σ_μ² only if μ̂ ≈ 1. Hence σ_μ ≈ 1/√43 ≈ 0.15 is only an estimate: the fit gives the real number.
+- Shape only: free normalisation `a`, model `a·(1 + μx)`; for each μ the best `a` is analytic, μ is scanned. ndf = n − 2.
+
+### Equivalence (TOST) and where 1.645 comes from
+
+Two one-sided tests at 5% each: reject μ ≤ 1 − δ if `μ̂ − 1.645σ_μ > 1 − δ`; reject μ ≥ 1 + δ if `μ̂ + 1.645σ_μ < 1 + δ`. Both rejected ⇔ the **90%** interval `μ̂ ± 1.645σ_μ` lies inside [1 − δ, 1 + δ].
+- 1.645 = Gaussian quantile with 5% in **one** tail (1.96 is 2.5% per tail, two-sided 95%).
+- The total error stays ≤ 5% (not 10%) because the two nulls are mutually exclusive: the true μ can't be both ≤ 1 − δ and ≥ 1 + δ.
+- Smallest tolerance you can claim: **δ = |μ̂ − 1| + 1.645·σ_μ**. With σ_μ = 0.15: μ̂ = 1 → 25%; μ̂ = 0.9 or 1.1 → 35%.
+- Assumes μ̂ Gaussian: fine here (model linear in μ, thousands of events per bin).
+- δ must be chosen **before** looking, from what the beam monitoring needs: an error of x% on μ is an x% bias on the inferred horn-current shift.
+- For δ = 10% at 90% you need σ_μ ≤ 0.06, i.e. ~6× the current MC statistics at event level, or a more powerful comparison (flux level with dk2nu, see [[Flux systematics weights]]).
+
+### Code to add to `my_analysis_syst.C`
+
+> [!warning] To do: paste next to the `chi2_range` lambda, after `r_v` and `r_us` are filled. Variable names (`r_v`, `r_us[0]`, `scale`) are from these notes: check them against the macro.
+
+```cpp
+// ===== Fit of the effect size mu + equivalence (2026-12-03) =====
+// model(mu) = 1 + mu*(r_u - 1), bins with centre in [emin, emax]
+auto mu_fit = [&](const char* label, TH1* rv, TH1* ru, double scale, double emin, double emax) {
+  const int bmin = rv->FindBin(emin + 1e-6), bmax = rv->FindBin(emax - 1e-6);
+
+  // --- total + shape: analytic (model linear in mu)
+  double Sxx = 0, Sxy = 0; int n = 0;
+  for (int b = bmin; b <= bmax; ++b) {
+    const double e = scale * rv->GetBinError(b);
+    if (e <= 0) continue;
+    const double x = ru->GetBinContent(b) - 1;
+    const double y = scale * rv->GetBinContent(b) - 1;
+    Sxx += x*x/(e*e); Sxy += x*y/(e*e); ++n;
+  }
+  const double mu = Sxy/Sxx, smu = 1/std::sqrt(Sxx);
+  double chi2min = 0;
+  for (int b = bmin; b <= bmax; ++b) {
+    const double e = scale * rv->GetBinError(b);
+    if (e <= 0) continue;
+    const double d = scale*rv->GetBinContent(b) - (1 + mu*(ru->GetBinContent(b) - 1));
+    chi2min += d*d/(e*e);
+  }
+
+  // --- shape only: free normalisation a, model = a*(1 + mu*x); scan mu, best a analytic
+  auto chi2_shape = [&](double m) {
+    double Smr = 0, Smm = 0;
+    for (int b = bmin; b <= bmax; ++b) {
+      const double e = scale * rv->GetBinError(b); if (e <= 0) continue;
+      const double mod = 1 + m*(ru->GetBinContent(b) - 1), r = scale*rv->GetBinContent(b);
+      Smr += mod*r/(e*e); Smm += mod*mod/(e*e);
+    }
+    const double a = Smr/Smm; double c = 0;
+    for (int b = bmin; b <= bmax; ++b) {
+      const double e = scale * rv->GetBinError(b); if (e <= 0) continue;
+      const double d = scale*rv->GetBinContent(b) - a*(1 + m*(ru->GetBinContent(b) - 1));
+      c += d*d/(e*e);
+    }
+    return c;
+  };
+  double best_m = 0, best_c = 1e99;
+  for (double m = -2; m <= 4; m += 0.001) { const double c = chi2_shape(m); if (c < best_c) { best_c = c; best_m = m; } }
+  double lo = best_m, hi = best_m;                       // Delta chi2 = 1 interval
+  while (chi2_shape(lo) - best_c < 1 && lo > -2) lo -= 0.001;
+  while (chi2_shape(hi) - best_c < 1 && hi <  4) hi += 0.001;
+  const double smu_s = 0.5*(hi - lo);
+
+  auto delta90 = [](double m, double s) { return std::fabs(m - 1) + 1.645*s; };
+  std::cout << label << " [" << emin << "," << emax << "] GeV, " << n << " bins\n"
+            << "  total+shape: mu = " << mu << " +- " << smu
+            << "  chi2min/ndf = " << chi2min << "/" << n-1
+            << "  (mu-0)/s = " << mu/smu << "  (mu-1)/s = " << (mu-1)/smu
+            << "  equivalence delta(90%) = " << delta90(mu, smu) << "\n"
+            << "  shape only : mu = " << best_m << " +- " << smu_s
+            << "  chi2min/ndf = " << best_c << "/" << n-2
+            << "  equivalence delta(90%) = " << delta90(best_m, smu_s) << std::endl;
+};
+
+mu_fit("Reco Enu", r_v, r_us[0], scale, 2., 8.);
+mu_fit("Reco Enu", r_v, r_us[0], scale, 4., 6.);
+mu_fit("Reco Enu", r_v, r_us[0], scale, 0., 20.);
+```
+
+### With more statistics, does the GOF of H1 get better?
+
+No, it gets **stricter**.
+- If the reweight were exact, χ²(H1) stays ≈ ndf ± √(2·ndf) at any statistics (the current 9.4/15 would drift to ~15/15). Nothing "improves".
+- If it is slightly wrong (realistic: 1 m slices, y ignored ≈ 0.5% on the dip, finite-statistics tables, beam-sim fluctuations of the varied flux, −1σ mirrored from +1σ), a true difference d adds Σd²/e² ∝ N. Sooner or later the GOF rejects H1, even for differences irrelevant to beam monitoring. The y effect alone is ~1 in χ² today, ~10 with 10× statistics.
+- So the right question is "do they differ by less than δ?", not "are they identical?". The equivalence test does improve with statistics (σ_μ ∝ 1/√N). Once statistics are no longer dominant, the χ² must also include the systematic errors (tables, beam sim).
+
+### How to report it (after the fit)
+
+> For νμ CC in the SAND FV, reco Enu 2–8 GeV, the amplitude of the HornCurrent effect in the varied sample is μ̂ = … ± … times the −1σ reweight prediction. The reweight reproduces the effect within δ = …% at 90% CL (MC statistical errors only). The GOF of H1 (χ² = 9.4/15) shows no shape deviation, but at this statistics it is sensitive only to deviations ≳ 50% of the effect.
+
+Still open (see [[Flux systematics weights]] and the sections above): the no-cut excess outside the FV, the 7% of events with `Enu.calo` > 20 GeV or ≤ 0, and the upstream Z pulls. Until they are explained, the result holds for the selection used, not for the productions as a whole.
+
+### Next
+
+- [ ] Paste `mu_fit` into `my_analysis_syst.C`, run it, record μ̂, σ_μ, δ(90%) for 2–8, 4–6, 0–20 GeV (total and shape only).
+- [ ] Decide the tolerance δ from the beam-monitoring requirement, **before** looking at μ̂.
+- [ ] χ²(μ) scan plot `workspace/chi2_mu_scan.png`.
+- [ ] Flux-level comparison with dk2nu (varied/nominal at SAND vs 1 − Δ of the tables): the most powerful test of equivalence.
 
 ## Related
 - [[Other possible less sensitive observables]]
