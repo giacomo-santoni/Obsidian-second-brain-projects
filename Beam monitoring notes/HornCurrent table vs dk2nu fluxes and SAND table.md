@@ -428,6 +428,35 @@ Same comparison with the SAND table, no cut on the vertex volume (`workspace/sys
 - hence μ = −6.4 ± 0.07 (shape only 1.21 ± 0.11 with χ² 59/13).
 The two samples do not contain the same set of "matched" true interactions over the whole volume. To be understood before using the whole-volume true level.
 
+### How to make the event-level test more precise
+
+Two things are needed, and they must go together.
+
+**1. More distinct dk2nu files for the nominal.**
+- The nominal flux noise scales as 1/√(number of **distinct** files). How many times each file is reused does not matter.
+- From 272 to 1000 files it roughly halves: in the FV, per bin, from ~0.8 % to ~0.43 %, as in the varied sample.
+- Practical limits:
+  - The official folder at CNAF (`LBNF-DK2NU-FILES/v3r5p9/OfficialEngDesignSept2021/neutrino/flux`) holds only **343** dk2nu files. More files of the same official set must be fetched (e.g. from FNAL) to reach ~1000.
+  - The pweather dataset has no 300 kA nominal: only the 280, 285 and 293 kA "forPRISM" nominals, which are not suitable.
+  - If the nominal comes from the official (full) files and the varied from the pweather (light) ones, the vertex-time problem remains ([[Light dk2nu flux files and the GENIE vertex time]]). Fix it in the new production, otherwise nominal and varied are not comparable outside the FV.
+
+**2. More events.**
+- The event error scales as 1/√N. In the FV there are ~300k selected νμ CC events and σ(μ) ≈ 0.22: ×4 events → σ ≈ 0.11, ×16 → σ ≈ 0.055.
+- More events alone are not enough: generating more events from the same dk2nu files leaves the (frozen) flux noise unchanged, so the error stops decreasing at some point.
+
+Per-bin noise today:
+
+| region | events | flux (nominal + varied) |
+|---|---|---|
+| FV (inner + ECAL) | 0.6–2.7 % | 0.2–1.8 % |
+| all volSAND | 0.2–0.8 % | 0.1–0.75 % |
+
+- In the FV the events still dominate, so the first gain comes from more events.
+- Over the whole volume the two are already comparable, and more events without more files would help little.
+- Rule of thumb: if the events are multiplied by k, multiply the distinct dk2nu files by about k too.
+
+**3. Without re-simulating:** include the flux noise in the CAF fit, either with the per-bin variance already computed here or, more rigorously, with a bootstrap per dk2nu file. The error becomes honest (~0.25 instead of 0.22 in the FV), and the equivalence test no longer charges the weights with an effect that comes from the nominal.
+
 ## 11. Practical notes (HTCondor at CNAF)
 
 - Run `module load htc` before `condor_submit`. It sets the schedd and `CONDOR_SHARE=neutrino`; without it you get "AssignAccountingGroup not met".
