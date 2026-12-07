@@ -17,7 +17,8 @@ How the weights are computed: [[Flux systematics weights]]. The event-level comp
 > - The HornCurrent table **overestimates** the effect of ±1σ in SAND, by about 15–25 % for νμ at 2–8 GeV. In the flux, μ = 0.86 ± 0.02 for −1σ and 0.82 ± 0.02 for +1σ, where μ = 1 would mean the table is exact.
 > - The table is most likely built from the **HornCurrent293kAforPRISM** set (±3 kA around 293 kA), not from the 300 kA set our productions use. Its x slices also look **shifted by 0.5 m**, which is the ND-LAr offset. This is an inference and must be confirmed with the table authors.
 > - The event-level μ = 1.10 ± 0.17 agrees with the flux-level μ = 0.86 ± 0.02 within 1.4σ.
-> - With the SAND table the event-level μ is 1.45 ± 0.22; see section 10.
+> - With the SAND table the event-level μ is 1.45 ± 0.22 in the FV and 1.23 ± 0.09 (reco) over the whole volume; see section 10.
+> - The +1σ test shows that the SAND table is right also in the FV. The excess comes from the nominal flux, which fluctuated ~0.2 % up in the FV (272 dk2nu files reused), not from the weights.
 > - I built a **SAND version of the table**: same file, with only `HornCurrent/ND_nu_<sp>_{4..7}` replaced. Each Δ is computed from the 300 kA ±1σ dk2nu files over the whole `volSAND`, mass-weighted, with x = 0 on the beam axis. caffluxweighter can use it without any code change.
 
 ---
@@ -329,7 +330,7 @@ Done in `sand_table/genie_check/`:
 All at true Eν 2–8 GeV, νμ.
 
 - **GENIE follows the flux.** Over the whole volSAND, events vs the flux of the same dk2nu files give μ = 0.937 ± 0.052. A split into 10 groups gives a spread of 0.138 against a quoted error of 0.148, so the event errors are right.
-- **Flux statistical noise.** The nominal reuses 288 dk2nu files 3–4 times (per-bin flux noise 0.1–0.7 %), while the varied sample uses 1000 files. This noise is frozen in the events and is not in the CAF fit error. Including it scales the error by ×1.13, so μ = 1.45 ± 0.25, about 1.8σ from 1.
+- **Flux statistical noise.** The nominal reuses 288 dk2nu files 3–4 times (per-bin flux noise 0.2–1.6 % in the FV, 0.1–0.7 % over the whole volume; see below), while the varied sample uses 1000 files. This noise is frozen in the events and is not in the CAF fit error. Including it scales the error by ×1.13, so μ = 1.45 ± 0.25, about 1.8σ from 1.
 - **The −1σ effect in the FV is larger than the table.** Flux-weighted 1 − R₋ compared with the table Δ:
 
 | region | 1 − R₋ | table | ratio |
@@ -366,6 +367,67 @@ The +1σ region flux (`results_regions_pos_20261207_1246/`, `asym_fv.py`) separa
 - a table built for the FV (`RMAX=2.3 ./finish.sh`, no new jobs);
 - a table in the distance from the beam axis, ρ = √(x² + (y − y_beam(z))²), with ρ passed by `CAFInterface` instead of `nu.vtx.x`. This would make the weights independent of the FV choice.
 
+### Result of the +1σ test: the table is right, the nominal fluctuated
+
+R₊ = Φ(303 kA)/Φ(300 kA) and R₋ = Φ(297 kA)/Φ(300 kA), in the same region, mass-weighted and per POT. Each flux comes from a finite number of decays, so it carries its own statistical fluctuation: Φ_nom → Φ_nom (1 + ε_n) from 272 files, Φ₋ → Φ₋ (1 + ε₋) from 1000 files, Φ₊ → Φ₊ (1 + ε₊) from 1009 files. The three sets of files are independent. To first order:
+
+- R₊ − 1 ≈ Δ + ε₊ − ε_n
+- 1 − R₋ ≈ Δ − ε₋ + ε_n
+- mean (R₊ − R₋)/2 ≈ Δ + (ε₊ − ε₋)/2: the nominal noise **cancels**
+- asymmetry (1 − R₋) − (R₊ − 1) ≈ 2ε_n − ε₊ − ε₋ (+ any true asymmetry): the nominal noise **counts twice**
+
+`results_regions_pos_20261207_1246/asym_fv.txt` (νμ, 2–8 GeV, flux-weighted, each dk2nu file once):
+
+| FV | R₊ − 1 | 1 − R₋ | mean | table | asymmetry | nominal split-half χ² |
+|---|---|---|---|---|---|---|
+| inner (r < 2 m) | 0.0077 ± 0.0009 | 0.0114 ± 0.0009 | **0.0095 ± 0.0003** | 0.0095 | 0.0037 ± 0.0016 | 22.3/23 |
+| inner + ECAL (r < 2.3 m) | 0.0091 ± 0.0009 | 0.0103 ± 0.0009 | **0.0097 ± 0.0003** | 0.0095 | 0.0012 ± 0.0017 | 28.9/23 |
+| all volSAND | 0.0092 ± 0.0004 | 0.0091 ± 0.0004 | 0.0091 ± 0.0001 | 0.0093 | −0.0001 ± 0.0007 | 15.9/23 |
+
+- **Cause 1 (geometry) is excluded.** In the FV the mean equals the table. The true horn-current effect is not larger near the axis, so a table in ρ or in (x, y) would not change anything relevant.
+- **Cause 3 (nominal noise) dominates.** In the inner FV, 1 − R₋ is above the table by +0.0019 and R₊ − 1 below it by −0.0018, with the mean exactly on the table. This is the signature of ε_n ≈ **+0.0019**: the nominal flux in the FV is ~0.2 % **higher** than the true one. A denominator that is too high lowers both ratios, so the −1σ effect looks larger and the +1σ effect smaller. The asymmetry is 2.3σ in the inner FV and 0.7σ in inner + ECAL, compatible with the estimated noise (σ(ε_n) ≈ 0.0008 in the inner FV).
+- **Cause 2 (true asymmetry): no evidence.** Over the whole volume, where the statistics are best, the asymmetry is −0.0001 ± 0.0007.
+- **The error model works.** The split-half χ² (even vs odd nominal files) is compatible with ndf in every region, so √(Σw²) describes the real file-to-file fluctuation.
+
+**Why ε_n is larger in the FV than over the whole volume.** Every decay contributes to every point of SAND, with a weight that depends on the angle between the parent and the point, and hence on Eν. A small region is dominated by the subset of parents with the right kinematics to send 2–8 GeV neutrinos there; if those parents happen to be over-represented in the 272 nominal files, the FV flux fluctuates up. Over the whole volume many such subsets are summed and their fluctuations average out. ε_n(FV) and ε_n(all) are correlated but not equal: the same nominal can be right over all SAND and 0.2 % high in the FV.
+
+**Consequence for μ.** The nominal GENIE events carry the same ε_n (~0.2 % more events in the FV). The varied/nominal event ratio is lowered by it, while the reweighted/nominal ratio is not (same events). So the −1σ effect looks ~15–20 % larger than it is (0.0019/0.0095), which pushes μ above 1; the rest of 1.45 is event statistics. The weights are right; the test is limited by the nominal sample (few dk2nu files, reused).
+
+### Flux statistical noise per region
+
+Per-bin relative error √(Σ m² W2)/Σ m W, νμ, 2–8 GeV, each dk2nu file counted as many times (m) as the production uses it. The m copies are identical, so the variance goes with m², not m: the effective statistics is the number of distinct decays.
+
+| sample | distinct files / jobs | region | per-bin error | median | 2–8 GeV integral |
+|---|---|---|---|---|---|
+| nominal | 272 / 951 | all volSAND | 0.08–0.67 % | 0.33 % | 0.034 % |
+| nominal | 272 / 951 | FV r < 2.3 m | 0.19–1.63 % | 0.82 % | 0.079 % |
+| −1σ | 1000 / 1000 | all volSAND | 0.04–0.35 % | 0.17 % | 0.018 % |
+| −1σ | 1000 / 1000 | FV r < 2.3 m | 0.10–0.84 % | 0.43 % | 0.041 % |
+
+(272 and not 288 distinct nominal files: 16 no longer exist.) Per bin, the nominal noise in the FV (~0.8 %) is of the same order as the effect (Δ ≈ 1 %). The estimate is probably slightly larger than the real production noise, since my position sampling adds its own noise.
+
+### Whole volSAND at CAF level
+
+Same comparison with the SAND table, no cut on the vertex volume (`workspace/systematics_SANDwgts/numuCC_volSAND/`). POT: nominal 7.275e18, varied 7.128e18.
+
+**Reco** (νμ CC selection with exactly one reconstructed primary muon, no volume cut): varied/nominal after POT scaling 0.991.
+
+| variable | range | μ (total + shape) | (μ − 1)/σ | μ (shape only) |
+|---|---|---|---|---|
+| reco Eν | 2–8 GeV | 1.232 ± 0.086 (χ² 19.1/14) | 2.71 | 1.348 ± 0.140 |
+| reco Eν | 4–6 GeV | 1.331 ± 0.122 | 2.72 | 0.54 ± 1.09 |
+| reco Eν | 0–20 GeV | 1.227 ± 0.084 (χ² 70.4/49) | 2.71 | 1.295 ± 0.117 |
+
+- χ²(no effect) = 226/15, χ²(−1σ reweight) = 26.4/15 in reco Eν 2–8 GeV. Reco vertex x and z, muon momentum and energy: H1 χ² ≈ ndf.
+- From 1.45 ± 0.22 (FV) to 1.23 ± 0.09: lower and 2.5× more precise, still above 1.
+- This sample is not the GENIE "all" region (μ = 0.99 ± 0.05): it is weighted by the muon reconstruction efficiency. Its μ is close to the GENIE inner + ECAL value (1.21 ± 0.15), where ε_n > 0. The CAF error does not include the flux noise (×1.13–1.20).
+
+**True ("TRUE (matched)")**: **not usable as it stands.**
+- varied/nominal after POT scaling = **1.121** (raw 3.94M / 3.58M), while the −1σ should remove ~1 %; the GENIE-level ratio for νμ CC in the whole volume is 0.992;
+- shape-only χ² of the true vertex z is 12 618/78, which the flux cannot produce;
+- hence μ = −6.4 ± 0.07 (shape only 1.21 ± 0.11 with χ² 59/13).
+The two samples do not contain the same set of "matched" true interactions over the whole volume. To be understood before using the whole-volume true level.
+
 ## 11. Practical notes (HTCondor at CNAF)
 
 - Run `module load htc` before `condor_submit`. It sets the schedd and `CONDOR_SHARE=neutrino`; without it you get "AssignAccountingGroup not met".
@@ -383,9 +445,12 @@ The +1σ region flux (`results_regions_pos_20261207_1246/`, `asym_fv.py`) separa
   - the z and y region used;
   - how Δ is defined (+1σ, mean, …).
 - [x] Rerun caffluxweighter on the nominal CAFs with the SAND table and redo the event-level μ fit → μ = 1.45 ± 0.22 (section 10).
-- [ ] +1σ region flux: asymmetry vs nominal noise vs geometry (section 10).
+- [x] +1σ region flux: asymmetry vs nominal noise vs geometry → nominal noise (ε_n ≈ +0.2 % in the FV); the table is right (section 10).
+- [ ] Include the nominal flux noise in the CAF μ fit (bootstrap per dk2nu file, or the per-bin variance).
+- [ ] Future productions: nominal with distinct dk2nu files (no reuse), like the varied sample.
+- [ ] Understand the whole-volume true-level anomaly (TRUE matched: +12 % normalisation, z shape).
 - [ ] Get the exact `inSANDFV` definition and redo the FV comparison with it.
-- [ ] Possibly a table in ρ (distance from the beam axis), or one per FV.
+- [ ] ~~Table in ρ or per FV~~: not needed, the mean Δ in the FV equals the table (section 10).
 - [ ] If needed, extend the SAND table to the other 42 focusing parameters, each with its own ±1σ files.
 - [ ] Hadron production (PCA): different method, not done.
 
