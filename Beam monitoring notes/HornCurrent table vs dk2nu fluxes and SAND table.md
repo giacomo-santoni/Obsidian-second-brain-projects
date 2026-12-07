@@ -17,6 +17,7 @@ How the weights are computed: [[Flux systematics weights]]. The event-level comp
 > - The HornCurrent table **overestimates** the effect of ±1σ in SAND, by about 15–25 % for νμ at 2–8 GeV. In the flux, μ = 0.86 ± 0.02 for −1σ and 0.82 ± 0.02 for +1σ, where μ = 1 would mean the table is exact.
 > - The table is most likely built from the **HornCurrent293kAforPRISM** set (±3 kA around 293 kA), not from the 300 kA set our productions use. Its x slices also look **shifted by 0.5 m**, which is the ND-LAr offset. This is an inference and must be confirmed with the table authors.
 > - The event-level μ = 1.10 ± 0.17 agrees with the flux-level μ = 0.86 ± 0.02 within 1.4σ.
+> - With the SAND table the event-level μ is 1.45 ± 0.22; see section 10.
 > - I built a **SAND version of the table**: same file, with only `HornCurrent/ND_nu_<sp>_{4..7}` replaced. Each Δ is computed from the 300 kA ±1σ dk2nu files over the whole `volSAND`, mass-weighted, with x = 0 on the beam axis. caffluxweighter can use it without any code change.
 
 ---
@@ -304,7 +305,68 @@ export duneanafluxtools_ROOT=<dir>
 caffluxweighter input.root output.root
 ```
 
-## 10. Practical notes (HTCondor at CNAF)
+## 10. Event-level μ with the SAND table
+
+I reran caffluxweighter on the nominal CAFs with the SAND table and redid the event-level comparison with `horn_current_neg`. Selection: νμ CC in the SAND FV. Fit: R − 1 = μ (P − 1). This was meant as a closure test, with μ ≈ 1 expected (see the caveat in section 9).
+
+| variable | range | μ (total + shape) | (μ − 1)/σ | μ (shape only) |
+|---|---|---|---|---|
+| reco Eν | 2–8 GeV | 1.449 ± 0.217 (χ² 7.8/14) | 2.07 | 1.582 ± 0.336 |
+| reco Eν | 4–6 GeV | 1.613 ± 0.309 | 1.99 | 2.74 ± 1.70 |
+| reco Eν | 0–20 GeV | 1.465 ± 0.214 | 2.18 | 1.510 ± 0.286 |
+| true Eν | 2–8 GeV | 1.407 ± 0.216 (χ² 11.8/14) | 1.89 | 1.433 ± 0.333 |
+
+- The effect itself is clearly seen. In true Eν 2–8 GeV: χ²(no effect) = 54.3/15, χ²(−1σ reweight) = 15.4/15. Event ratio after POT scaling 0.989.
+- With the original table the result was μ = 1.10 ± 0.17. The SAND Δ is ~25–30 % smaller in slices 4–5 (0.0096 vs 0.0125), so the same data give a μ larger by about that factor. 1.10 × 1.3 ≈ 1.43, as observed.
+- In words: at flux level, over the whole volSAND, the SAND table is right (it is built that way). At event level, in the FV, the varied sample moves more than the weights predict, by ~40 %, at ~2σ.
+
+### Where the excess comes from (GENIE-level checks)
+
+Done in `sand_table/genie_check/`:
+- GENIE events vs flux, `results_20261204_1839/`;
+- per region, `results_regions_20261205_1754/`.
+
+All at true Eν 2–8 GeV, νμ.
+
+- **GENIE follows the flux.** Over the whole volSAND, events vs the flux of the same dk2nu files give μ = 0.937 ± 0.052. A split into 10 groups gives a spread of 0.138 against a quoted error of 0.148, so the event errors are right.
+- **Flux statistical noise.** The nominal reuses 288 dk2nu files 3–4 times (per-bin flux noise 0.1–0.7 %), while the varied sample uses 1000 files. This noise is frozen in the events and is not in the CAF fit error. Including it scales the error by ×1.13, so μ = 1.45 ± 0.25, about 1.8σ from 1.
+- **The −1σ effect in the FV is larger than the table.** Flux-weighted 1 − R₋ compared with the table Δ:
+
+| region | 1 − R₋ | table | ratio |
+|---|---|---|---|
+| inner (\|x\| < 1.69 m, r < 2 m) | 0.0114 | 0.0095 | 1.20 |
+| inner + ECAL (r < 2.3 m) | 0.0102 | 0.0095 | 1.08 |
+| all volSAND | 0.0090 | 0.0093 | 0.97 |
+
+- GENIE-level μ in the same regions, for events vs table, events vs their own flux, and flux vs table:
+  - inner: 1.11 ± 0.38, 0.87 ± 0.29, 1.24 ± 0.07;
+  - inner + ECAL: 1.21 ± 0.15, 1.01 ± 0.13, 1.08 ± 0.07;
+  - all: 0.99 ± 0.06, 0.95 ± 0.06, 1.02 ± 0.03.
+
+**Reading.** μ ≈ 1.45 is the product of three things:
+1. the table underestimating the −1σ effect in the FV, by ~8–20 %;
+2. the flux noise, which is not in the CAF error;
+3. a ~1.5σ fluctuation of the events.
+
+The weights are not wrong by 45 %.
+
+### Why the table underestimates in the FV: candidate causes
+
+1. **Geometry.** The table is binned only in |x|. In SAND the beam axis is at x = 0, but **~0.7 m above the SAND centre** (y_beam ≈ −1.69 m against y_SAND = −2.385 m at z = 23.91 m; the beam goes down by 0.101 rad). Within a 1 m slice in |x|, the distance from the beam in y ranges from 2.7 m (top of SAND) to 4.1 m (bottom). The table averages over this, weighted by mass, so it is dominated by the yoke, far from the axis. The FV is closer to the axis. The 0.7 m offset itself is included in the table (the flux is computed point by point), but the |x| variable cannot follow the y dependence, and the FV/whole-volume difference would come from there.
+   - **Against:** in `region_check.txt` the **mean** Δ does not depend on r in slices 4–5 (0.0096 both inside and outside r = 2 m). The excess appears only in 1 − R₋.
+2. **±1σ asymmetry.** The table uses the mean (R₊ − R₋)/2, while the varied sample is −1σ. If 1 − R₋ > R₊ − 1 in the FV, the mean underestimates −1σ there.
+3. **Noise of the nominal dk2nu files** (288 files, reused). It enters 1 − R₋ with the opposite sign to R₊ − 1 and cancels in the mean.
+
+The +1σ region flux (`results_regions_pos_20261207_1246/`, `asym_fv.py`) separates these:
+- mean > table in the FV → cause 1;
+- mean ≈ table with a significant asymmetry → cause 2;
+- an asymmetry of the size of the nominal noise → cause 3.
+
+**Possible fixes:**
+- a table built for the FV (`RMAX=2.3 ./finish.sh`, no new jobs);
+- a table in the distance from the beam axis, ρ = √(x² + (y − y_beam(z))²), with ρ passed by `CAFInterface` instead of `nu.vtx.x`. This would make the weights independent of the FV choice.
+
+## 11. Practical notes (HTCondor at CNAF)
 
 - Run `module load htc` before `condor_submit`. It sets the schedd and `CONDOR_SHARE=neutrino`; without it you get "AssignAccountingGroup not met".
 - Container: `workspace/containers/sand-dev-cpu_latest.sif`, which has Python 3.9, numpy 1.23, ROOT 6.36 and matplotlib, but no uproot.
@@ -320,7 +382,10 @@ caffluxweighter input.root output.root
   - the x convention (−0.5 m offset or not);
   - the z and y region used;
   - how Δ is defined (+1σ, mean, …).
-- [ ] Rerun caffluxweighter on the nominal CAFs with the SAND table, then redo the event-level μ fit (closure test, μ ≈ 1 expected).
+- [x] Rerun caffluxweighter on the nominal CAFs with the SAND table and redo the event-level μ fit → μ = 1.45 ± 0.22 (section 10).
+- [ ] +1σ region flux: asymmetry vs nominal noise vs geometry (section 10).
+- [ ] Get the exact `inSANDFV` definition and redo the FV comparison with it.
+- [ ] Possibly a table in ρ (distance from the beam axis), or one per FV.
 - [ ] If needed, extend the SAND table to the other 42 focusing parameters, each with its own ±1σ files.
 - [ ] Hadron production (PCA): different method, not done.
 
