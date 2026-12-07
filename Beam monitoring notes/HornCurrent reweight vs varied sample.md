@@ -608,72 +608,13 @@ Two one-sided tests at 5% each: reject μ ≤ 1 − δ if `μ̂ − 1.645σ_μ >
 - δ must be chosen **before** looking, from what the beam monitoring needs: an error of x% on μ is an x% bias on the inferred horn-current shift.
 - For δ = 10% at 90% you need σ_μ ≤ 0.06, i.e. ~6× the current MC statistics at event level, or a more powerful comparison (flux level with dk2nu, see [[Flux systematics weights]]).
 
-### Code to add to `my_analysis_syst.C`
+### Code in `my_analysis_syst.C`
 
-> [!warning] To do: paste next to the `chi2_range` lambda, after `r_v` and `r_us` are filled. Variable names (`r_v`, `r_us[0]`, `scale`) are from these notes: check them against the macro.
-
-```cpp
-// ===== Fit of the effect size mu + equivalence (2026-12-03) =====
-// model(mu) = 1 + mu*(r_u - 1), bins with centre in [emin, emax]
-auto mu_fit = [&](const char* label, TH1* rv, TH1* ru, double scale, double emin, double emax) {
-  const int bmin = rv->FindBin(emin + 1e-6), bmax = rv->FindBin(emax - 1e-6);
-
-  // --- total + shape: analytic (model linear in mu)
-  double Sxx = 0, Sxy = 0; int n = 0;
-  for (int b = bmin; b <= bmax; ++b) {
-    const double e = scale * rv->GetBinError(b);
-    if (e <= 0) continue;
-    const double x = ru->GetBinContent(b) - 1;
-    const double y = scale * rv->GetBinContent(b) - 1;
-    Sxx += x*x/(e*e); Sxy += x*y/(e*e); ++n;
-  }
-  const double mu = Sxy/Sxx, smu = 1/std::sqrt(Sxx);
-  double chi2min = 0;
-  for (int b = bmin; b <= bmax; ++b) {
-    const double e = scale * rv->GetBinError(b);
-    if (e <= 0) continue;
-    const double d = scale*rv->GetBinContent(b) - (1 + mu*(ru->GetBinContent(b) - 1));
-    chi2min += d*d/(e*e);
-  }
-
-  // --- shape only: free normalisation a, model = a*(1 + mu*x); scan mu, best a analytic
-  auto chi2_shape = [&](double m) {
-    double Smr = 0, Smm = 0;
-    for (int b = bmin; b <= bmax; ++b) {
-      const double e = scale * rv->GetBinError(b); if (e <= 0) continue;
-      const double mod = 1 + m*(ru->GetBinContent(b) - 1), r = scale*rv->GetBinContent(b);
-      Smr += mod*r/(e*e); Smm += mod*mod/(e*e);
-    }
-    const double a = Smr/Smm; double c = 0;
-    for (int b = bmin; b <= bmax; ++b) {
-      const double e = scale * rv->GetBinError(b); if (e <= 0) continue;
-      const double d = scale*rv->GetBinContent(b) - a*(1 + m*(ru->GetBinContent(b) - 1));
-      c += d*d/(e*e);
-    }
-    return c;
-  };
-  double best_m = 0, best_c = 1e99;
-  for (double m = -2; m <= 4; m += 0.001) { const double c = chi2_shape(m); if (c < best_c) { best_c = c; best_m = m; } }
-  double lo = best_m, hi = best_m;                       // Delta chi2 = 1 interval
-  while (chi2_shape(lo) - best_c < 1 && lo > -2) lo -= 0.001;
-  while (chi2_shape(hi) - best_c < 1 && hi <  4) hi += 0.001;
-  const double smu_s = 0.5*(hi - lo);
-
-  auto delta90 = [](double m, double s) { return std::fabs(m - 1) + 1.645*s; };
-  std::cout << label << " [" << emin << "," << emax << "] GeV, " << n << " bins\n"
-            << "  total+shape: mu = " << mu << " +- " << smu
-            << "  chi2min/ndf = " << chi2min << "/" << n-1
-            << "  (mu-0)/s = " << mu/smu << "  (mu-1)/s = " << (mu-1)/smu
-            << "  equivalence delta(90%) = " << delta90(mu, smu) << "\n"
-            << "  shape only : mu = " << best_m << " +- " << smu_s
-            << "  chi2min/ndf = " << best_c << "/" << n-2
-            << "  equivalence delta(90%) = " << delta90(best_m, smu_s) << std::endl;
-};
-
-mu_fit("Reco Enu", r_v, r_us[0], scale, 2., 8.);
-mu_fit("Reco Enu", r_v, r_us[0], scale, 4., 6.);
-mu_fit("Reco Enu", r_v, r_us[0], scale, 0., 20.);
-```
+Implemented (2026-12-03) as the function `MuFit(title, tag, c, xmin, xmax, unit)` in `lblpwgtools/bm_analysis/my_analysis_syst.C`, right after `Chi2Tests`, between `####` banners. It is called after the reco χ² tests for reco Enu 2–8, 4–6, 0–20 GeV and true Enu 2–8 GeV.
+- Same bin selection as `Chi2Range` (bin centre in range, nominal > 0).
+- Prints a `=== MU FIT / EQUIVALENCE ===` block: μ̂ ± σ_μ, χ²_min/ndf, (μ̂−0)/σ, (μ̂−1)/σ, 90% interval, δ(90%), for total+shape and shape only (free normalisation, ndf − 2).
+- Saves `workspace/systematics/error_band/chi2_mu_scan_<tag>.png`.
+- Checked on toys before running: compiles with `-Wall -Wextra`, injecting μ = 1 and μ = 0.7 with the same noise shifts μ̂ by exactly 0.30.
 
 ### With more statistics, does the GOF of H1 get better?
 
@@ -690,10 +631,99 @@ Still open (see [[Flux systematics weights]] and the sections above): the no-cut
 
 ### Next
 
-- [ ] Paste `mu_fit` into `my_analysis_syst.C`, run it, record μ̂, σ_μ, δ(90%) for 2–8, 4–6, 0–20 GeV (total and shape only).
-- [ ] Decide the tolerance δ from the beam-monitoring requirement, **before** looking at μ̂.
-- [ ] χ²(μ) scan plot `workspace/chi2_mu_scan.png`.
-- [ ] Flux-level comparison with dk2nu (varied/nominal at SAND vs 1 − Δ of the tables): the most powerful test of equivalence.
+- [x] Add `MuFit` to `my_analysis_syst.C`, run it, record μ̂, σ_μ, δ(90%) (2026-12-04, see [[#μ fit results (2026-12-04)]]).
+- [ ] Decide the tolerance δ from the beam-monitoring requirement.
+- [x] χ²(μ) scan plot (`workspace/systematics/error_band/chi2_mu_scan_<tag>.png`).
+- [ ] Flux-level comparison with dk2nu: see [[#Flux-level comparison: plan (2026-12-04)]].
+
+## μ fit results (2026-12-04)
+
+> [!important] Summary
+> The −1σ HornCurrent reweight reproduces the varied sample: **μ̂ = 1.10 ± 0.17** (reco Enu 2–8 GeV), effect seen at 6.6σ, compatible with the reweight at 0.6σ. But with the current MC statistics the equivalence is shown only **within ~37% of the effect** (total) / **~58%** (shape only) at 90% CL, i.e. ~1–2% absolute on varied/nominal in the dip. Big mistakes are excluded; agreement at the 10% level is **not** shown.
+
+Same samples and selection as [[#All statistics (2026-11-30)]]: all χ² values are identical to that run (reco Enu 2–8 GeV: H0 52.4/15, H1 9.39/15), so the input is the same.
+
+Run note: on 2026-12-03 the first attempt hung and then crashed with a segfault in `SpectrumLoader::Go()`. Cause: dCache, not the macro. `Pool unavailable [1010]` on `horn_current_neg/.../0000003.CAF.flat.root`. Locality check at the time: nominal 50/97 files UNAVAILABLE, varied 69/95, with files of other users affected too. Rerun once the pools were back. Locality check:
+```bash
+for f in *.root; do cat ".(get)($f)(locality)"; echo; done | sort | uniq -c
+```
+
+### Results
+
+| Variable, range | μ̂ ± σ_μ (total+shape) | χ²_min/ndf | (μ̂−0)/σ | (μ̂−1)/σ | δ(90%) total | μ̂ ± σ_μ shape only | δ(90%) shape only |
+|---|---|---|---|---|---|---|---|
+| **reco Enu, 2–8 GeV** | **1.098 ± 0.167** | 9.04/14 (p 0.83) | 6.6 | 0.59 | **37%** | 1.164 ± 0.255 | **58%** |
+| reco Enu, 4–6 GeV | 1.267 ± 0.245 | 4.39/4 (p 0.36) | 5.2 | 1.09 | 67% | 0.925 ± 1.018 | 175% |
+| reco Enu, 0–20 GeV | 1.105 ± 0.166 | 63.5/49 (p 0.08) | 6.7 | 0.63 | 38% | 1.077 ± 0.216 | 43% |
+| true Enu, 2–8 GeV | 1.059 ± 0.166 | 13.5/14 (p 0.49) | 6.4 | 0.36 | 33% | 1.033 ± 0.252 | 45% |
+
+![[2026-12-04_chi2_mu_scan_enu_2_8.png]]
+*χ²(μ) − χ²_min, reco Enu 2–8 GeV. Blue: total+shape, μ = 1.10 ± 0.17. Red dashed: shape only, μ = 1.16 ± 0.26. Clean parabola, minimum near 1, μ = 0 far outside.*
+
+### Interpretation
+
+- **The effect is there and has the right size:** μ̂ = 1.10 ± 0.17, compatible with 1; χ²_min is good.
+- **The estimate σ_μ ≈ 0.15 was right in order of magnitude** (measured 0.167). With the measured μ̂, (2μ̂ − 1)/σ_μ² = 1.196/0.0279 ≈ 43 reproduces the observed Δχ²(H0 − H1).
+- **The tolerance is worse than the "25%" estimate** because μ̂ is not exactly 1: δ = 0.10 + 1.645 × 0.167 ≈ 0.37.
+- **0–20 GeV** gives the same μ as 2–8: all the information is in 2–8 GeV. χ²_min/ndf 63.5/49 (p = 0.08) is a bit high because of the known bins outside the dip (first bin, 13 GeV, 19 GeV).
+- **4–6 GeV shape only is useless (± 1.0):** on 5 bins of the falling edge the effect is almost a normalisation, which the free normalisation absorbs. Expected.
+- **True Enu has the same σ_μ as reco:** reco smearing does not limit the test, the MC statistics do. Going to true variables does not help.
+
+Two remarks:
+1. **μ̂ > 1 in every range** (1.06–1.27): the varied effect looks slightly larger than the reweight. Not significant (0.4–1.1σ), and the ranges overlap, so it is one hint, not four. Same direction as the earlier impression of a slightly deeper varied dip at 4.5–5.5 GeV. The rough toy on the y treatment (see [[Flux systematics weights]]) suggested that using the radial distance r instead of |x| would make the reweight dip **shallower** (~15–20% at 4–4.5 GeV), which would push μ̂ further up, not closer to 1. Rough toy: just a hint.
+2. **Much of the power comes from the normalisation** (σ_μ 0.17 total vs 0.26 shape only). The ~1% deficit is compared only through the POT accounting. If that is not trusted at the per-mille level, the defensible number is the shape-only one: δ ≈ 60%.
+
+## Can the weights replace simulating the variations? (2026-12-04)
+
+The goal: apply the flux weights to any observable instead of simulating each variation through the whole chain.
+
+**What is shown.** The test excludes big errors: wrong tables (like the old FD/RHC bug), a flipped sign, a factor 2. The weights are right within ~40% of the effect, ~1–2% absolute on varied/nominal in the dip.
+
+**What is not shown.** That they are right at a finer level, e.g. 10%. The statistics cannot confirm or exclude that.
+
+**So it depends on the precision needed** (the tolerance δ, to decide from the use case):
+- If ~40% uncertainty on the size of the effect is acceptable (e.g. sensitivity studies: is a horn-current shift visible or not?), the weights can be used now, with that uncertainty carried as a model systematic.
+- If the reweight must be right at ≲ 10% (e.g. to measure the size of a shift), not yet. Reaching δ ≈ 10% at event level needs σ_μ ≈ 0.06, i.e. ~(0.167/0.06)² ≈ 8× the current MC statistics of both samples.
+
+**The "by construction" argument and its limit.** Nominal and varied differ only in the flux: GENIE, edep-sim and reco are identical. So the reweight is exact for any observable **if** the weights reproduce the ratio of the fluxes. That condition is exactly what is verified only at the ~40% level. The argument does not replace the check; it says where to do it: at flux level.
+
+Limits in any case:
+1. Only HornCurrent −1σ is validated. Other flux parameters and other σ values are not; the −1σ is the mirror of the +1σ and linearity is untested.
+2. The weights describe the flux coarsely: 1 m slices in x, y ignored, no dependence on the neutrino direction. Small for Enu and muon kinematics in SAND; take care with observables that depend strongly on position.
+3. The weights only change the flux: detector, geometry or cross-section variations cannot be done with them.
+
+## Flux-level comparison: plan (2026-12-04)
+
+**Why not full simulations.** The chain is beam sim (G4LBNF) → flux files (dk2nu) → GENIE → edep-sim → reco → CAF. Nominal and varied differ only in the first step, and the weights correct exactly its output. To check the weights it is enough to compare them with the flux files, without GENIE, edep-sim and reco. Advantages:
+- every decay in the flux files contributes with its weight, not only the ~4% of interactions that are selected; the actual gain depends on how many dk2nu files there are, to be estimated on them;
+- no GENIE/reco noise diluting the dip;
+- it shows **where** a disagreement is: in energy, flavour or position.
+
+For future flux parameters, only the beam simulation would need to be rerun with the parameter changed.
+
+**Steps:**
+1. Get the dk2nu flux files used as GENIE input for nominal and `horn_current_neg`, with their POT (dk2nu metadata). They were probably on the CNAF side (`ND_Production_main/workspace/dk2nu_fluxes`, `GNuMIFlux.xml`): to locate.
+2. Flux in the SAND volume: take a grid of points in the FV (geometry coordinates). For each decay and point, compute the neutrino energy and weight towards that point (standard dk2nu location weights, as GENIE does). Fill E histograms per flavour (νμ, ν̄μ, νe), normalised to POT.
+3. Observed ratio R(E) = varied/nominal, errors from Σw² of both samples.
+4. Weight prediction on the same points: mean of 1 − Δ(E, slice), exactly as `caffluxweighter` does (slice from |x|, ND FHC table). Also the version with the radial distance r, to see directly whether y matters.
+5. Compare with the same tools: χ² and μ fit on R(E); then in position bins (near/far from the axis), to test the slice granularity; then per flavour.
+
+| Outcome | Meaning |
+|---|---|
+| R(E) matches the tables within the flux precision | weights validated at that level, for any observable |
+| right shape, different amplitude (μ ≠ 1) | the tables' "1σ" does not match the kA shift of the varied sample |
+| difference depends on position | granularity: 1 m slices, y ignored |
+| same difference everywhere, different shape | different beam configuration, or non-linear response |
+
+**Needed to start:**
+- where the nominal and `horn_current_neg` flux files are, and their format (dk2nu or gsimple);
+- the kA shift used for the varied sample and the value of 1σ HornCurrent in the PRISM 2023 tables. If they differ, μ ≠ 1 is expected and does not mean the weights are wrong.
+
+### Next
+
+- [ ] Decide the tolerance δ from the beam-monitoring use (sensitivity study or measurement of the shift).
+- [ ] Find the flux files of nominal and `horn_current_neg`, and the kA shift of the varied sample.
+- [ ] Write the flux-level comparison script.
 
 ## Related
 - [[Other possible less sensitive observables]]
