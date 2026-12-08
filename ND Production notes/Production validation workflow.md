@@ -9,7 +9,7 @@ A set of checks that follows every event from GENIE to the spill-build. The goal
 
 Code: `ND_Production_main/workspace/production_validation/`. It stops at spill-build for now; convert2edepsim-spill-format will come later.
 
-Status (2026-12-08): **written, not compiled, not run yet.** First runs to do: `--resolve`, then `--test 0` and `--test 11` on `nominal`.
+Status (2026-12-08): compiled; `--resolve` and `--test 0` done on `nominal` (block 0 fully validated, verdict OK WITH WARNINGS, see below). Still to run: `--test 11` (the block with the missing GENIE job) and the full `--submit`.
 
 ## What is checked
 
@@ -18,17 +18,17 @@ Status (2026-12-08): **written, not compiled, not run yet.** First runs to do: `
 | GENIE | GHEP and GTRAC readable, `N(gtree) == N(gRooTracker)`, GTRAC `EvtNum == entry`, POT (gtree weight) |
 | edep-sim | `RunId == index + run offset`; EventIds unique, increasing, inside `[0, N_GTRAC)` |
 | edep-sim | every missing event is explained by `requireEventsWithHits`, using the edep-sim log (see below) |
-| edep-sim | GENIE primaries carried over: one vertex, `InteractionNumber == EventId`, vertex == `EvtVtx` (m→mm, s→ns), primaries == GENIE `StdHepStatus==1` (PDG, order, 3-momentum GeV→MeV) |
+| edep-sim | GENIE primaries carried over: one vertex, vertex == `EvtVtx` (m→mm, s→ns), primaries == GENIE `StdHepStatus==1` without pseudo-particles (PDG ≥ 2e9) (PDG, order, 3-momentum GeV→MeV). `InteractionNumber` is only counted (edep-sim leaves it at -1). Masses GENIE vs Geant4 recorded per PDG, info only |
 | edep-sim | `DetSimPassThru/gRooTracker` aligned 1:1 with `EDepSimEvents` and identical to `GTRAC[EventId]` |
 | edep-sim | table of dropped events: ν flavour, Eν, CC/NC, vertex, geometry volume of the vertex |
 | hadd | all inputs present. `run_hadd.sh` **silently skips** a missing EDEPSIM (`continue`) |
-| hadd | `N_hadd == Σ N_inputs`; hadd is a plain concatenation, compared entry by entry (full event); passthru too |
+| hadd | `N_hadd == Σ N_inputs`; hadd is a plain concatenation, compared entry by entry: ids, vertex, primaries and passthru for every event, trajectories and hits for a `DEEP_FRACTION` sample |
 | hadd | `.pot` == Σ GHEP weights of the merged inputs (same logic as `getGhepPOT.exe`); POT lost because of missing inputs |
-| spill | every event comes from the hadd file, no duplicates, content identical apart from one common time shift (vertex, trajectory points, hit segments) |
+| spill | every event comes from the hadd file, no duplicates, content identical apart from one common time shift (vertex and primaries for every event; trajectory points and hit segments for a `DEEP_FRACTION` sample) |
 | spill | used events = the first N_used entries of the hadd file. The unused tail (the last Poisson draw that did not fit) must be at most about one spill |
 | spill | `potA`/`pot1` == `POT_hadd × N_used / N_hadd` |
 | spill | `InteractionNumber == entry`, vertex times non-decreasing, passthru `EvtNum == EventId` and `EvtVtx[3] ==` vertex time |
-| spill | `event_spill_map` complete, spill id = `1000·k + spillN`, non-decreasing |
+| spill | `event_spill_map` complete, spill id = `1000·k + spillN`, non-decreasing; WARN `spill_id_overflow` if `spillN ≥ 1000` |
 
 Every check writes a JSON with PASS / WARN / FAIL. Issues are grouped by type, with a count and up to 10 examples.
 
@@ -41,7 +41,7 @@ The results are written **inside the production**: `<PROD_BASE>/production-valid
 - the event funnel GENIE → edep-sim → hadd → spill;
 - step by step, what was checked and the result;
 - every warning or failure explained: what it means, whether it is a problem, what to do;
-- the files missing in the production;
+- the files missing in the production, and why the counts differ between steps (see below);
 - the particles with a different mass in GENIE and Geant4;
 - the volumes of the dropped events.
 
@@ -90,6 +90,7 @@ If a log contains more than one edep-sim run (a job re-run that appended to it),
 cd workspace/production_validation
 cp config/template.env config/<production>.env    # set PROD_BASE and LOG_BASE
 ./validate.sh config/<production>.env --resolve    # names found, files present/missing per step
+./validate.sh config/<production>.env --build      # compile the checks inside the container (once)
 ./validate.sh config/<production>.env --test 0     # one block locally, inside the container
 ./validate.sh config/<production>.env --submit     # one condor job per block
 ./validate.sh config/<production>.env --summary    # rebuild <PROD_BASE>/production-validation/SUMMARY.md (also done after every block)
@@ -104,7 +105,14 @@ cp config/template.env config/<production>.env    # set PROD_BASE and LOG_BASE
   - `SAMPLE_A_*` / `SAMPLE_B_*` when there is more than one sample, e.g. fiducial + rock. Same meaning as `ND_PRODUCTION_SAMPLE_A/B` of the spill-build;
   - `RUN_OFFSET_B` (default 1e9) and `REUSE_SAMPLE_B`;
   - `STEPS`, to validate only some steps;
-  - `DEEP_COMPARE`, `DROPPED_VOLUMES`, and the tolerances.
+  - `DEEP_FRACTION` (default 0.01, 0 = never, 1 = every event), `DROPPED_VOLUMES`, the tolerances `TOL_VTX_MM`, `TOL_T_NS`, `TOL_P_MEV`;
+  - `RESULTS_DIR`, empty = `<PROD_BASE>/production-validation`.
+- `--resolve` prints, per sample, a table of the files present/missing per step, followed by `why:` lines that explain why the counts differ. GHEP, GTRAC, EDEPSIM and EDEP_LOG are counted per GENIE job (1000), while HADD and POT are counted per hadd file (100). In `nominal` this gives 1 missing in the first group and 0 in the second:
+  - job 116 never produced GHEP/GTRAC;
+  - the edep-sim job did run, so the log exists, but the log says the GTRAC input does not exist;
+  - hadd file 11 exists with 9 of 10 inputs.
+
+  The notes are generated for any production, not written for `nominal`: they also cover GHEP without GTRAC, GENIE without EDEPSIM (events **lost**, re-run edep-sim), EDEPSIM without log, and a missing hadd file. They are saved in `inventory.json` and repeated in `SUMMARY.md` ("Why the counts differ").
 - `pv.py resolve` writes `<PROD_BASE>/production-validation/resolved.env`. That is the only file the jobs read, so every job runs with exactly the same configuration.
 
 `config/nominal.env`:
@@ -143,11 +151,11 @@ workspace/production_validation/
 
 ## Things found while reading the code / the `nominal` production
 
-- **GENIE index 116 is missing** (no GHEP, no GTRAC, no EDEPSIM), so hadd file 11 has 9 inputs instead of 10. It is reported as WARN (job never produced), not FAIL.
+- **GENIE index 116 is missing** (no GHEP, no GTRAC, no EDEPSIM), so hadd file 11 has 9 inputs instead of 10. It is reported as WARN (job never produced), not FAIL. The edep-sim log of 116 exists: it was launched with an empty `-e` and ends with `GTRAC ... does not exist`.
 - `nominal` spills were built with **`overlaySinglesIntoSpillsSorted.C`** (`ND_PRODUCTION_USE_NU_TOF=0` in `launch_spill_build.sh`), not with the TOF version. The two write the POT with different names (`pot1/pot2` vs `potA/potB`); `check_spill` handles both.
-- **Possible spill-id collision.** Global spill id = `1000·fileId + spillN`. A `nominal` hadd file has 7.5e16 POT, and the default `ND_PRODUCTION_SPILL_POT` is 5e13, which gives about 1500 spills per file. The ids of file k would then overlap with those of file k+1. The check gives a WARN if `spillN ≥ 1000`. To confirm in the test.
-- The spill-build finds the GHEP entry as `runId_ghepOffset[RunId] + EventId`. This assumes that edep-sim's `EventId` is the GTRAC/GHEP entry; the edep check verifies it.
-- The spill-build comment says the `InteractionNumber` should be the entry in the `DetSimPassThru/gRooTracker`. The code sets it to `evt_it_A + evt_it_B`, which should be the same; this is checked explicitly.
+- **Possible spill-id collision.** Global spill id = `1000·fileId + spillN`. A `nominal` hadd file has 7.5e16 POT, and the default `ND_PRODUCTION_SPILL_POT` is 5e13, which gives about 1500 spills per file. The ids of file k would then overlap with those of file k+1. The check gives a WARN if `spillN ≥ 1000`. **Confirmed** in block 0 (`spillN` up to 1498); details in the next section.
+- The spill-build finds the GHEP entry as `runId_ghepOffset[RunId] + EventId`. This assumes that edep-sim's `EventId` is the GTRAC/GHEP entry. The edep check verifies it, and it is confirmed.
+- The spill-build comment says the `InteractionNumber` should be the entry in the `DetSimPassThru/gRooTracker`. The code sets it to `evt_it_A + evt_it_B`, which should be the same. This is checked explicitly and confirmed.
 
 ## Spill-id overflow in detail
 
@@ -186,14 +194,14 @@ There would then be two spills with `RunId = -1, EventId = 1200`, different, and
 
 For the times, the real fix is to save them relative to the spill start (a TODO in [[SAND mc mismatch in run-cafmaker]]).
 
-## Assumptions to verify at the first run
+## Assumptions (verified at the first run)
 
-There is no edep-sim source in the container. These conventions are assumed:
-- `EvtVtx` is in m and s;
-- `InteractionNumber == EventId` in edep-sim;
-- GTRAC `EvtNum == entry`.
+There is no edep-sim source in the container, so these conventions were assumed and then checked on `nominal`:
+- `EvtVtx` is in m and s: **confirmed**;
+- GTRAC `EvtNum == entry`: **confirmed**;
+- `InteractionNumber == EventId` in edep-sim: **wrong**. It is -1, and only the spill-build sets it. It is now only counted.
 
-If one of them is wrong, it shows up as a systematic FAIL on every event. The JSON also reports the maximum deviations (`max_dvtx_mm`, `max_dt_ns`, `max_dp_mev`, `max_de_mev`), so it is easy to tell a convention from a bug. The primary energy can differ because of the particle mass that Geant4 uses, so it is only a WARN above `TOL_E_MEV`.
+The JSON reports the maximum deviations (`max_dvtx_mm`, `max_dt_ns`, `max_dp_mev`, plus `max_dekin_mev` and `max_dmass_mev` as info), so it is easy to tell a convention from a bug. There is no energy check any more (see below).
 
 ### First test (block 0, index 0)
 
@@ -202,7 +210,7 @@ If one of them is wrong, it shows up as a systematic FAIL on every event. The JS
 - The test itself had to be fixed in four places:
   - **`InteractionNumber` is -1 in edep-sim.** The rooTracker generator does not set it; only the spill-build does. It is now only counted at the edep step.
   - **GENIE pseudo-particles** (`2000000101`, nuclear binding energy) have status 1 but are not tracked by Geant4. They are now excluded from the primaries comparison and counted (`n_genie_pseudoparticles_skipped`).
-  - **Λc⁺ (4122), ΔE ≈ 1 MeV.** The 3-momentum is the same, but Geant4 and GENIE use different masses. It stays a WARN (`primary_energy_mass_convention`).
+  - **Λc⁺ (4122), ΔE ≈ 1 MeV.** The 3-momentum is the same, but Geant4 and GENIE use different masses. At first it stayed a WARN (`primary_energy_mass_convention`); the energy check was later removed (see the next section).
   - **`EvtCode` was read as empty.** Switching the branches of the split TObjString off and on again did not work, so the GTRAC is now read with all branches on.
 - Building outside cling: the MakeProject headers of `libTG4Event` use unqualified `string`/`vector`, so `common.h` adds `using std::...` before including them.
 
@@ -224,11 +232,15 @@ Result: no event lost or altered.
     - values identical in every file are mass-table differences: Λc⁺ 1.56, Σc 1.07 / 0.6, D 0.23–0.34, K 0.056–0.077 MeV;
     - photons (≈ 0.5 MeV) are rounding of the GENIE 4-vector, because m = √(E²−p²) amplifies it;
     - nuclei vary from event to event (C-12 1.8–2.8 MeV), probably because the 4-vector includes the excitation energy.
-- **`SUMMARY.md`.** `--summary` now writes `SUMMARY.md` (verdict, event funnel, every warning explained: meaning, whether it is a problem, what to do), `details.md` and `summary.csv`. It covers only the finished blocks, so it also works after a single `--test`.
+- **`SUMMARY.md`.** It is written automatically at the end of every block (`--test` and condor), and `--summary` can rebuild it. It contains the verdict, the event funnel, and every warning explained (meaning, whether it is a problem, what to do), together with `details.md` and `summary.csv`. It covers only the finished blocks, so it also works after a single `--test`.
+- **Results moved inside the production** (`<PROD_BASE>/production-validation/`); the old `workspace/production_validation/results/` no longer exists.
+- **Inventory explanations.** The `why:` lines under the `--resolve` table, also in `SUMMARY.md` (see Usage).
 
 ## Next steps
 
-1. `--resolve` and `--test 0` / `--test 11` on `nominal`, then adjust the assumptions above.
+1. `--test 11` on `nominal` (block with the missing job 116: check that it gives only the expected WARNs). `--resolve` and `--test 0` are done.
 2. Measure the memory of one block and set `request_memory` in the condor submit (now commented out).
 3. Full `--submit` on `nominal`, then the other beam-monitoring productions (`horn_current_pos`, `horn_current_neg`, `ccqe`).
-4. Add the convert2edepsim-spill-format step: Σ events per spill == spill-build entries, conservation of primaries, trajectories and hits per spill, no `TrackId` / `Contrib` collisions after renumbering.
+4. Understand the vertex volumes of the dropped events (94% `volDetEnclosure_PV`).
+5. Possibly propose the spill-id fix (`100000 × fileId + spillN`) to the spill-build maintainers.
+6. Add the convert2edepsim-spill-format step: Σ events per spill == spill-build entries, conservation of primaries, trajectories and hits per spill, no `TrackId` / `Contrib` collisions after renumbering.
