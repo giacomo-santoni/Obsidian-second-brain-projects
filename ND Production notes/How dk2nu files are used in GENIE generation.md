@@ -58,12 +58,30 @@ The true POT of each job is printed at the end of the GENIE log:
 
 ## 3. Consequences
 
-With files of about 1e6 POT (`v3r5p9/OfficialEngDesignSept2021/neutrino/flux`, value as given, not re-measured) and `-e 7.5E15`:
+### Content of the dk2nu files (measured 2026-12-09)
+
+Files 00001–00650 of `v3r5p9/OfficialEngDesignSept2021/neutrino/flux`: 648 files, all readable (00271 and 00273 are not in the directory). Counted with ROOT from `decay.ntype` and `decay.nimpwt` in `dk2nuTree`; POT from `dkmetaTree.pots`.
+
+| per file | mean | min – max |
+|---|---|---|
+| POT | 1e6 | – |
+| entries | 963 688 | 959 784 – 967 838 |
+| ν_μ | 524 353 | |
+| ν̄_μ | 416 658 | |
+| **ν_e** | **13 107** (1.36%) | 12 744 – 13 409 |
+| ν̄_e | 9 570 | |
+| ν_e effective, (Σw)²/Σw² with w = `nimpwt` | **5 641** | 5 372 – 5 886 |
+
+In total, the 648 files hold 8.5e6 ν_e entries, about 3.7e6 effective. These are all the decays in the beam simulation, not only the ones pointing at the ND.
+
+### What this means
+
+With `-e 7.5E15`:
 
 - **Cycles per job:** each job replays its file about 7.5e9 times.
 - **Beam statistics are frozen:** the beam-side fluctuations (meson spectrum, high-energy tails, entries with large importance weights) are those of N_files × 1e6 POT. More POT or more jobs add independent GENIE and detector statistics, not independent flux statistics.
 - **Correlated jobs:** jobs that share a file are correlated in everything that depends on the flux (E_ν spectrum, rates, efficiencies vs energy). For error estimates, the independent units are the files, not the jobs.
-- **How much it matters:** it depends on how many events come from each file. With about 30 events per file (nue-only case below) the same parent is unlikely to show up twice. With thousands of events per file, the replay is visible.
+- **How much it matters:** it depends on how many events come from each file. In the nue-only production (below) each file gave about 29 ν_e events, drawn from about 13 000 ν_e parents each used 10 times. The chance that one parent gives two events is about 29² / (2 · 13 000 · 10) ≈ 0.3% per file, i.e. about ten pairs out of 11959 events: negligible. With thousands of events per file the replay becomes visible.
 - **POT overshoot:** with few events per job, the overshoot is large, so normalize with the per-job value from the log, not with `-e`.
 
 ## 4. What happened in our productions (checked 2026-12-08/09)
