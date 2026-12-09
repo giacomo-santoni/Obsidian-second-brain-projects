@@ -18,7 +18,7 @@ Status (2026-12-08): compiled; `--resolve` and `--test 0` done on `nominal` (blo
 | GENIE | GHEP and GTRAC readable, `N(gtree) == N(gRooTracker)`, GTRAC `EvtNum == entry`, POT (gtree weight) |
 | edep-sim | `RunId == index + run offset`; EventIds unique, increasing, inside `[0, N_GTRAC)` |
 | edep-sim | every missing event is explained by `requireEventsWithHits`, using the edep-sim log (see below) |
-| edep-sim | GENIE primaries carried over: one vertex, vertex == `EvtVtx` (m→mm, s→ns), primaries == GENIE `StdHepStatus==1` without pseudo-particles (PDG ≥ 2e9) (PDG, order, 3-momentum GeV→MeV). `InteractionNumber` is only counted (edep-sim leaves it at -1). Masses GENIE vs Geant4 recorded per PDG, info only |
+| edep-sim | GENIE primaries carried over: one vertex, vertex == `EvtVtx` (m→mm, s→ns), primaries == GENIE `StdHepStatus==1` without pseudo-particles (PDG ≥ 2e9) (PDG, order, 3-momentum GeV→MeV). `InteractionNumber == output entry − 1` (edep-sim's off-by-one counter of written events, overwritten by the spill-build), WARN `edep_interaction_number_not_entry_minus_1` otherwise. Masses GENIE vs Geant4 recorded per PDG, info only |
 | edep-sim | `DetSimPassThru/gRooTracker` aligned 1:1 with `EDepSimEvents` and identical to `GTRAC[EventId]` |
 | edep-sim | table of dropped events: ν flavour, Eν, CC/NC, vertex, geometry volume of the vertex |
 | hadd | all inputs present. `run_hadd.sh` **silently skips** a missing EDEPSIM (`continue`) |
@@ -199,7 +199,7 @@ For the times, the real fix is to save them relative to the spill start (a TODO 
 There is no edep-sim source in the container, so these conventions were assumed and then checked on `nominal`:
 - `EvtVtx` is in m and s: **confirmed**;
 - GTRAC `EvtNum == entry`: **confirmed**;
-- `InteractionNumber == EventId` in edep-sim: **wrong**. It is -1, and only the spill-build sets it. It is now only counted.
+- `InteractionNumber == EventId` in edep-sim: **wrong**. It is the output entry − 1 (checked on all 8350 events of file 0: −1, 0, 1, …, an off-by-one counter of written events, not linked to the GENIE entry). The spill-build overwrites it with the entry. `check_edep` now checks this relation: WARN if it fails, and `n_interaction_number_eq_entry_minus_1` / `n_interaction_number_other` in the JSON (the old `_unset` / `_eq_eventid` counters are gone).
 
 The JSON reports the maximum deviations (`max_dvtx_mm`, `max_dt_ns`, `max_dp_mev`, plus `max_dekin_mev` and `max_dmass_mev` as info), so it is easy to tell a convention from a bug. There is no energy check any more (see below).
 
@@ -208,7 +208,7 @@ The JSON reports the maximum deviations (`max_dvtx_mm`, `max_dt_ns`, `max_dp_mev
 - Log: 9841 requested and processed, 8350 kept, 1491 "No hits". **Every drop is attributed to the filter.**
 - Vertex (m→mm, s→ns) and 3-momentum (GeV→MeV) agree with GENIE, and the passthru is aligned. So **EventId = GENIE entry is confirmed**.
 - The test itself had to be fixed in four places:
-  - **`InteractionNumber` is -1 in edep-sim.** The rooTracker generator does not set it; only the spill-build does. It is now only counted at the edep step.
+  - **`InteractionNumber` is not the EventId in edep-sim.** The first test showed -1 on event 0; a later direct read showed that it is output entry − 1 for every event (-1, 0, 1, …). Only the spill-build sets it to the entry. It is now only counted at the edep step.
   - **GENIE pseudo-particles** (`2000000101`, nuclear binding energy) have status 1 but are not tracked by Geant4. They are now excluded from the primaries comparison and counted (`n_genie_pseudoparticles_skipped`).
   - **Λc⁺ (4122), ΔE ≈ 1 MeV.** The 3-momentum is the same, but Geant4 and GENIE use different masses. At first it stayed a WARN (`primary_energy_mass_convention`); the energy check was later removed (see the next section).
   - **`EvtCode` was read as empty.** Switching the branches of the split TObjString off and on again did not work, so the GTRAC is now read with all branches on.
