@@ -4,3 +4,4 @@
 - [[Flux systematics weights]]
 - [[Other possible less sensitive observables]]
 - [[POT scan]]
+- [[Meeting with Zarko 2026-12-10]]
