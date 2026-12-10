@@ -34,14 +34,14 @@ Horn current: the real stability is probably much better than ±1 kA (300 ± 1 k
   - **the flip side**: what is the smallest change SAND sees in 12 h, 1 day or 1 week (e.g. 3 kA after a day, maybe 0.5 kA after a week).
 - This needs more G4LBNF runs at several values (e.g. a horn current scan), then interpolation / extrapolation between them. Also check **how linear** the effect is.
 - Order the parameters by size: start with the biggest ones and leave the negligible ones out for now.
-- Look at the DocDB talks on focusing uncertainties by Ian K. (surname unclear in the transcript: "Kotler/Codler"), especially the plot with all the uncertainties. Zarco can send the right slides if I can't find them.
+- Look at the DocDB talks on focusing uncertainties by Ian K. (surname unclear in the transcript: "Kotler/Codler"), especially the plot with all the uncertainties. Zarko can send the right slides if I can't find them.
 
 ## dk2nu production and ROOT version
 
 - I produced 2σ variation dk2nu files with g4lbnf, but the **ROOT version** they are written with doesn't match the one in the GENIE container used for ND production (older, ~6.14). See [[How dk2nu files are used in GENIE generation]].
 - G4LBNF depends on ROOT only weakly (TFile, TTree), so linking against an older ROOT should be possible, but it complicates running on the grid.
-- Zarco's advice: **first ask Alex (ND production)**, because ND production has to move to a newer ROOT anyway (the new production will use a Spack environment).
-- Zarco will update the G4LBNF Spack environment (the current version plus a newer Geant4 for development). As a fallback, he can add an environment with an older ROOT for me.
+- Zarko's advice: **first ask Alex (ND production)**, because ND production has to move to a newer ROOT anyway (the new production will use a Spack environment).
+- Zarko will update the G4LBNF Spack environment (the current version plus a newer Geant4 for development). As a fallback, he can add an environment with an older ROOT for me.
 
 ## g4lbnf version and tag
 
@@ -56,7 +56,7 @@ Horn current: the real stability is probably much better than ±1 kA (300 ± 1 k
 - [ ] Me: find Ian K.'s DocDB slides on focusing uncertainties; ask Zarco if I can't.
 - [ ] Me: extend the study: the flip side (smallest change seen in 12 h / 1 day / 1 week), a scan of several horn current values, a metric, a linearity check.
 - [ ] Me: produce nominal and variations with the same g4lbnf version; tell Zarco a day before big productions so he can tag.
-- [ ] Zarco: update the Spack environment; tag g4lbnf before production; an environment with older ROOT if needed.
+- [ ] Zarko: update the Spack environment; tag g4lbnf before production; an environment with older ROOT if needed.
 - [ ] Next week: catch up with Zarco again.
 
 ## After the call (in person, from the transcript, unreliable)
