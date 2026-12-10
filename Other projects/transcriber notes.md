@@ -1,96 +1,128 @@
+---
+tags: [tools, transcriber, docker, colima, groq]
+date: 2026-12-10
+---
+
 # Call transcriber
 
-Hey Josh, this is the little tool I use to transcribe meetings and calls. It's rough
-and home-made, so read the "Known issues" section before you rely on it.
+A small home-made tool that transcribes meetings and calls. On this laptop it lives in
+`~/Tools/call-transcriber` (a local git repo). Recording happens on the Mac; the transcription runs
+in a Docker container (Colima). The version originally sent to Josh is in
+`~/Desktop/call-transcriber-for-josh` and has no container mode.
+
+## ▶︎ How to record
+
+> [!important] Before recording
+> Colima and the container must be running (they normally are). To check, or to start them:
+> ```bash
+> colima status
+> cd ~/Tools/call-transcriber && docker --context colima compose up -d
+> ```
+
+**With Raycast (easiest).** Press the hotkey once to start and again to stop:
+
+| Raycast command | Language |
+|---|---|
+| Toggle Call Transcription | detected automatically |
+| Toggle Call Transcription (Italian) | forced Italian |
+| Toggle Call Transcription (English) | forced English |
+
+Any of the three stops a running recording. You get a notification "Recording (…)" when it
+starts and "Saved …" when the transcript is complete.
+
+**From the Terminal** (a normal Mac terminal, not inside the container):
+
+```bash
+~/Tools/call-transcriber/record.sh start       # language detected automatically
+~/Tools/call-transcriber/record.sh start it    # force Italian
+~/Tools/call-transcriber/record.sh start en    # force English
+~/Tools/call-transcriber/record.sh stop        # stop (finishes the last chunk)
+~/Tools/call-transcriber/record.sh status      # running / idle
+```
+
+- You can close the Terminal after `start`: recording carries on. Stop it from any terminal or with Raycast.
+- Sleeping the Mac (closing the lid) pauses the recording.
+- If you know the language in advance, force it: it's more reliable than automatic detection.
+
+**Where the transcripts go:** `second brain/transcripts/`, one Markdown file per recording,
+named by start time (e.g. `2026-12-10_1459.md`). Text arrives in 3-minute batches; the last
+one is written when you stop.
 
 ## How it works
 
-1. You press a Raycast hotkey (or run the script) to start recording.
-2. A small Swift program (`bin/recorder`) records two audio streams at the same time:
-   - **mic**: your laptop's built-in microphone, labelled **Me**
-   - **sys**: whatever your Mac is playing (Zoom, Teams, etc.), labelled **Call**
-3. Every 10 minutes it cuts the audio into a chunk. `transcribe.py` skips silent
-   chunks, compresses the rest and uploads them to **Groq's Whisper API**
-   (`whisper-large-v3-turbo`) to be transcribed.
-4. The text is added to a Markdown file in `~/Transcripts/`, named by start time
-   (e.g. `2026-11-19_1531.md`), with timestamps and a Me/Call label on each line.
-5. Press the hotkey again to stop. It finishes the last chunk and sends you a
-   notification when the file is saved.
-
-## Setup
-
-You need: a Mac on **macOS 15 or later** with Apple Silicon, Homebrew, and a free Groq account.
-
-```bash
-brew install ffmpeg python
+```
+Mac (native)                                   Container "call-transcriber"
+record.sh → bin/recorder                       transcribe.py watch
+  mic → c0000_mic.wav  (Me)                      skips silence, encodes,
+  sys → c0000_sys.wav  (Call)    ──spool──▶      uploads to Groq (whisper-large-v3-turbo),
+  every 3 min a new chunk    ~/.cache/…          filters hallucinations,
+  on stop: STOPPED marker                        writes transcripts/*.md, DONE marker
 ```
 
-1. **Put the folder somewhere permanent**, e.g. `~/Tools/call-transcriber`. Don't move it
-   afterwards, because the Raycast script finds `transcribe.py` relative to its own location.
+- Recording **can't** run in a container: `bin/recorder` uses macOS APIs (ScreenCaptureKit and the
+  built-in mic), which a Linux VM can't reach. Everything after that runs in the container.
+- Chunks wait in `~/.cache/call-transcriber/session-*/` until the container processes them. If the
+  container is off during a call nothing is lost: it catches up when it starts again. A
+  container restart doesn't send chunks twice.
+- **Language:** each recording stores the language chosen at start (`auto`, `it`, `en`). With `auto`,
+  Whisper picks **one language per chunk and per stream**, which is why chunks are 3 minutes long.
+  The transcript notes the detected language every time it changes, e.g.
+  `language detected: Me it · Call en`.
 
-2. **Groq API key.** Make one at console.groq.com (the free tier is enough), then:
+## Setup (already done on this laptop)
+
+1. Copy the project to `~/Tools/call-transcriber`.
+2. Groq key (from console.groq.com, free tier). Saved without it ending up in the shell history:
    ```bash
-   mkdir -p ~/.config/call-transcriber
-   echo "YOUR_KEY_HERE" > ~/.config/call-transcriber/groq_key
-   chmod 600 ~/.config/call-transcriber/groq_key
+   mkdir -p ~/.config/call-transcriber && read -rs "?Groq key: " k && printf '%s\n' "$k" > ~/.config/call-transcriber/groq_key && chmod 600 ~/.config/call-transcriber/groq_key && unset k
    ```
-
-3. **Vocabulary (optional but helps).** `config/vocab.example.txt` is my list of NOvA and
-   physics terms. Whisper uses it as a hint so it spells "NuMI", "δCP" and similar correctly.
-   Copy it and edit it to suit you:
+3. Build the recorder locally (a binary built on another Mac gets killed by macOS: `Killed: 9`):
    ```bash
-   cp config/vocab.example.txt ~/.config/call-transcriber/vocab.txt
+   cd ~/Tools/call-transcriber && swiftc -O Sources/main.swift -o bin/recorder
    ```
-
-4. **Recorder binary.** `bin/recorder` is already built for Apple Silicon. If macOS
-   blocks it, or you'd rather build it yourself, run this from the folder:
+4. Start the container (it restarts by itself whenever Colima is up; `brew services start colima`
+   starts Colima at login):
    ```bash
-   swiftc -O Sources/main.swift -o bin/recorder
+   cd ~/Tools/call-transcriber && docker --context colima compose up -d --build
    ```
+   Docker Desktop is also installed, so always pass `--context colima`.
+5. Raycast: Settings (⌘,) → Extensions → + → Add Script Directory → `~/Tools/call-transcriber/raycast`,
+   then give each "Toggle Call Transcription" command a hotkey.
+6. Permissions: the first time, macOS asks for **Microphone** and **Screen & System Audio Recording**
+   for Raycast (or Terminal). Allow both.
 
-5. **Raycast.** In Raycast go to Settings → Extensions → Script Commands → Add Directory,
-   choose the `raycast/` folder, then give "Toggle Call Transcription" a hotkey.
-   You can also skip Raycast and run `python3 transcribe.py run` in a terminal,
-   then press Ctrl-C to stop.
+## Configuration
 
-6. **Permissions.** The first time you run it, macOS asks for **Microphone** and
-   **Screen & System Audio Recording** permission (for Raycast, or for Terminal if you
-   run it from there). Allow both. If you get "Recorder failed to start", this is
-   almost always the reason.
+- **Transcript folder:** set by the volume in `compose.yaml`. Paths with spaces go **in quotes**,
+  without `\`:
+  `"${HOME}/Documents/PhD/Ricerca/second brain/transcripts:/data/transcripts"`.
+  Then run `docker --context colima compose up -d`.
+- **`.env`** (copy from `.env.example`): `TZ`, `LANGUAGE` (fallback), `KEEP_AUDIO=1` to keep the raw
+  WAVs in `transcripts/.audio` (off by default: they are full recordings).
+- **Chunk length:** `CHUNK_SECS=600 record.sh start` (default 180 s).
+- **Vocabulary** (none yet): `~/.config/call-transcriber/vocab.txt`, or `vocab.it.txt` / `vocab.en.txt`
+  for a forced language. Use a list of terms (SAND, horn current, NuMI, LBNF, DUNE-PRISM, dk2nu…),
+  not a sentence. It should fix errors like "SEND" for SAND.
+- After changing `transcribe.py`: `docker --context colima compose up -d --build`.
 
-Logs are in `~/.cache/call-transcriber/log.txt`.
+## Troubleshooting
 
-## Known issues (please read)
+- Logs: recorder in `~/.cache/call-transcriber/log.txt`; transcription in
+  `docker --context colima compose logs -f` (Ctrl-C to exit; the container keeps running).
+- Failed uploads: the audio is kept in `~/.cache/call-transcriber/failed/` and a note is written in the transcript.
 
-- **Your audio is uploaded, not processed locally.** Each chunk goes to Groq's
-  servers for transcription. Don't use it for anything confidential, and it's polite
-  to tell people they're being recorded. If a chunk fails to upload, its audio is kept
-  in `~/.cache/call-transcriber/failed/` so nothing is lost.
+## Known issues
 
-- **It sometimes writes words nobody said.** Whisper is known to "hallucinate", mostly
-  during silence, background noise or quiet speech. You might see stray phrases like
-  "Thank you." or "you", repeated lines, or random words in the middle of a sentence.
-  There's a basic filter for the most common ones, but it doesn't catch them all.
-  Treat the transcript as a good draft, and check anything important against your memory
-  or the audio.
-
-- **In-person meetings: everyone is "Me".** Speakers are labelled by where the audio
-  comes from, not by who is talking. Anything the laptop mic hears is labelled "Me",
-  so if you're in a room with people, they all come out as "Me". Only people on a call
-  (whose audio comes out of your computer) are labelled "Call", and on a call with
-  several people they're all just "Call". **At the moment there's no way to tell
-  individual people apart.**
-
-- **It always uses the built-in mic**, even if you have headphones or a headset mic plugged
-  in. This is on purpose (so the input doesn't jump around), but it means your headset mic
-  isn't used.
-
-- **Raw audio is kept.** The Raycast script sets `KEEP_AUDIO=1`, which saves every WAV
-  file to `~/Transcripts/.audio` (I was using it for debugging). This takes up disk space
-  and is a full recording of the conversation. Delete that line in
-  `raycast/toggle-call-transcription.sh` if you don't want it.
-
-- **Transcripts appear in 10-minute batches**, not live. You can change this with the
-  `CHUNK_SECS` environment variable.
-
-- English only by default (`LANGUAGE=en`).
+- **Audio is uploaded to Groq**, not processed locally. Not for confidential meetings, and tell
+  people they're being recorded.
+- **Hallucinations:** Whisper sometimes writes things nobody said, mostly during silence ("Thank you.",
+  "Sottotitoli creati dalla comunità Amara.org"…). There's a filter for the most common ones, but
+  treat the transcript as a draft.
+- **Me/Call are sources, not people.** Me = laptop mic, Call = audio coming out of the Mac. Everyone
+  in the room is "Me", everyone on the call is "Call".
+- **Duplicates on calls from a room:** without headphones the mic also hears the call, and if another
+  laptop in the room is in the call with its mic on, the call audio contains the room too. Then
+  every sentence appears twice (Me and Call), as in [[2026-12-10_1459]] (cleaned:
+  [[2026-12-10_1459_clean]]). Use headphones; automatic de-duplication isn't in the tool yet.
+- **Always the built-in mic**, even with a headset plugged in (on purpose).
+- Automatic language detection can get it wrong on very short or mixed chunks: force the language when you know it.
