@@ -72,7 +72,7 @@ Files 00001–00650 of `v3r5p9/OfficialEngDesignSept2021/neutrino/flux`: 648 fil
 | ν̄_e | 9 570 | |
 | ν_e effective, (Σw)²/Σw² with w = `nimpwt` | **5 641** | 5 372 – 5 886 |
 
-In total, the 648 files hold 8.5e6 ν_e entries, about 3.7e6 effective. These are all the decays in the beam simulation, not only the ones pointing at the ND.
+In total, the 648 files hold 8.5e6 ν_e entries, about 3.7e6 effective. The directory has grown since then; these numbers refer to 00001–00650 only. Files 00275–00288 were downloaded again on 2026-12-07, but their sizes match the "should be" sizes in the October truncation errors, so they are the same files the productions used. These are all the decays in the beam simulation, not only the ones pointing at the ND.
 
 ### What this means
 
@@ -101,7 +101,9 @@ With `-e 7.5E15`:
 `SAND/PRODUCTIONS/PROD/electron_identification_studies/productions_nue_only/run-genie/sand_events_FHC.genie.sandstt1`
 
 - 4000 jobs, `-e 7.5E15`, `DUNEND,12` (ν_e only), geometry `nd_hall_with_lar_tms_sand_stt1_MuonSystem_v2025.08.11.gdml`, `-t sand_inner_volume`, no maxpath file.
-- **415 distinct files** (00001–00418), used very unevenly: from 1 to 19 times, most 11–13. The directory grew between submission blocks, so `INDEX % N` changed.
+- **415 distinct files** (00001–00418, without 00271, 00273, 00413), used very unevenly: from 1 to 19 times, most 11–13. The directory grew between submission blocks, so `INDEX % N` changed.
+  - "Unevenly" is about **how many jobs** used each file, not about the files themselves. The content of these 415 files is homogeneous: 13 104 ν_e entries per file on average, and 13 109 when each file is weighted by how many jobs used it (counts from the table in section 3, which covers all 415 files). So the uneven usage does not bias the flux; it only changes how many events come from each file.
+  - Worst case for the replay: a file used 19 times gave about 19 × 3 ≈ 57 events, i.e. about 57² / (2 · 13 000 · 10) ≈ 1.2% chance of a repeated parent in that file. Still negligible.
 - No successful job read a truncated file. 34 jobs needed retries. All 4000 outputs are present. `scripts/missing_genie_indices.txt` is out of date.
 - Content (GTRAC, all files):
 
