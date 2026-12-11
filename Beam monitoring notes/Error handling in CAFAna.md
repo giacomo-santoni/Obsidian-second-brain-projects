@@ -59,7 +59,7 @@ Conclusions:
 5. **Shape only**: the area factor multiplies both content and error; one degree of freedom is removed. The uncertainty on the area factor is neglected (small with ~290k events).
 6. **Δχ² → σ**: `σ ≈ √Δχ²`, a rough estimate valid for two simple hypotheses.
 
-**Not included**: the statistics of the beam simulation. Both the reweight weights and the varied flux come from beam simulations with their own fluctuations, shared by all events and not reduced by more GENIE files.
+**Not included**: the statistics of the beam simulation. Possibly the largest missing term: see [[#Beam-simulation statistics (open)]].
 
 ## Why universe / nominal has zero error
 
@@ -80,14 +80,24 @@ The varied sample is independent instead: a random excess in the nominal is not 
 ```
 
 - `σ_w` is the spread of the weights **inside the bin**. The ratio fluctuates only because of *which* events land in the bin, not *how many*.
-- The HornCurrent weight varies slowly with energy, so inside a 0.4 GeV bin the weights are almost equal. Example: `σ_w/w̄ ≈ 0.5%`, `N ≈ 20000` → ≈ 0.004%. Negligible against a ~1% effect and 1–2% error bars.
+- How large `σ_w` is depends on the variable. The weight is a function of **true** energy (and flavour), so:
+  - Reco Enu: a bin collects a spread of true energies (resolution), so `σ_w` is larger than in a true-energy bin.
+  - Vertex Z / X: each bin holds events from the **whole** energy spectrum, so `σ_w/w̄` is the spread of the weights over the full flux, possibly a few %.
+- It stays negligible anyway: even with `σ_w/w̄ = 20%` and `N ≈ 6000` (vertex bin) the error is ≈ 0.26%. Added in quadrature to 1.8%, that gives 1.82%.
+- Not measured yet: compute it per bin (below) instead of assuming it.
 - Treating `u` and `n` as independent (plain `Divide`) would give ≈ `√(2/N)` ≈ 1%: large and wrong, because it counts the same fluctuation twice.
 
 So 0 is a very good approximation. The true error is small but not zero; it would grow only for very wide bins where the weight changes quickly.
 
 **The nominal statistics are not lost.** The H1 test compares `r_v − r_u = (v − u)/n`. The nominal's fluctuations already enter once, through the error of `r_v` (`Divide` on two independent samples). Giving `r_u` an error too would count them twice.
 
-To get the exact error of `u/n` instead of 0: fill `Σw` and `Σw²` per bin for the universe's events separately. `ToTH1` does not do this in the way needed here, because it ignores the covariance with the nominal.
+**Exact error from existing histograms.** With an unweighted nominal and the same POT for both (`s = 1`), the covariance needs no separate fill. Per bin:
+
+```latex
+\sigma(u/n) = \frac{\sqrt{\sum w_i^2 - u^2/n}}{n} = \frac{\sqrt{\sigma_u^2 - u^2/n}}{n}
+```
+
+with `σ_u` the bin error of the universe from `ToTH1`, provided it equals `√Σw²`. To check first: does a `Spectrum` shifted by `FluxDialSyst` keep `Σw²`, or only `Σw`? If `σ_u² = u` exactly, Sumw2 is not kept and the formula gives 0 for the wrong reason.
 
 ## Expected statistical band under H1
 
@@ -132,13 +142,25 @@ To judge by eye, measure the red point's distance from the band centre in units 
 **Approximations.**
 - Gaussian, symmetric ±1σ: fine with thousands of events per bin.
 - No per-event weights, so errors are `√N` (checked by the control test).
-- `u` taken as exact: its own fluctuation ≈ `(σ_w/w̄)/√N`, negligible (see [[#Why universe / nominal has zero error]]).
+- `u` taken as exact: its own MC fluctuation ≈ `(σ_w/w̄)/√N`, negligible (see [[#Why universe / nominal has zero error]]). Its beam-simulation uncertainty is not included (see [[#Beam-simulation statistics (open)]]).
 - Beam-simulation statistics not included.
+
+## Beam-simulation statistics (open)
+
+The weights `w[0]`, `w[1]` and the varied flux come from beam-simulation histograms with finite statistics. This error:
+- is **correlated across all events** and across analysis bins: it is not reduced by more GENIE files and does not show up in `σ_w` inside a bin;
+- moves the H1 prediction (blue points) directly, so it can matter against a ~1% effect, especially in the tails of the flux where weight bins have few entries.
+
+How to estimate it:
+1. Quick check: plot the weight histograms vs true energy, with errors. Visible bin-to-bin jumps of ~1% mean it matters.
+2. Replicas: make ~50 copies of the weight histograms, each bin fluctuated within its stat error; recompute `r_u` for each; per-bin spread = error, spread across bins = covariance matrix.
+3. If comparable to `σ(r_v)`: add the covariance to the χ² of H1, `χ² = Δᵀ (V_r_v + V_beam)⁻¹ Δ`.
 
 ## `utils.h`
 
 - `DrawRatio`, `DrawOverlay`: `if (GetSumw2N() == 0) Sumw2()` is a no-op, since `ToTH1` already returns histograms with Sumw2 set. Errors are correct for any `pot_n`.
 - `TRatioPlot(h_v, h_n)` with no option: default `"pois"` (`TGraphAsymmErrors::Divide`), as far as I recall. Not checked on the installed ROOT version.
+  `"pois"` treats contents as integer counts: fine at `s = 1`, wrong asymmetric errors for scaled histograms (`s ≠ 1`).
 - `IntegralAndError` and `err_R` (quadrature of the relative errors) are correct.
 - KS / AD tests use effective entries `(Σw)²/Σw²`, which are correct given correct Sumw2.
 
@@ -161,3 +183,6 @@ Results obtained with these errors (χ² tables, plots, pulls): [[HornCurrent re
 ## Next
 
 - [ ] If the universe histogram's own error is ever needed: use `√Σw²` (per-event weights), not `√(content)`.
+- [ ] Check that `FluxDialSyst`-shifted spectra keep `Σw²` (compare `σ_u²` with `u`).
+- [ ] Compute `σ(u/n)` per bin for reco Enu, vertex Z, vertex X; replace the assumed 0.5% with the measured numbers.
+- [ ] Beam-simulation statistics: smoothness check of the weight histograms, then replicas if needed.
