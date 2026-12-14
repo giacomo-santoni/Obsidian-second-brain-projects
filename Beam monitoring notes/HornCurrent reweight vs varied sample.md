@@ -33,7 +33,7 @@ How the weights are computed, and the earlier 1-file comparison: [[Flux systemat
 | > 6 | ≈ 1, scattered | ≈ 1 | ≈ 1 |
 
 - The stat error on red is ~0.5% near the peak, so the 3–5% gap below 3 GeV is many σ **on the event error bars**.
-- Blue and green are exact mirror images around 1. That is by construction: weight = `1 ± Δ`. So this plot **cannot test linearity**.
+- Blue and green are exact mirror images around 1. That is by construction: weight = $1 \pm \Delta$. So this plot **cannot test linearity**.
 
 ## Possible explanations and how to test each
 
@@ -46,12 +46,12 @@ How the weights are computed, and the earlier 1-file comparison: [[Flux systemat
 
 ### Linearity test (when a +1σ varied sample exists)
 
-Per bin, with `R±` = varied/nominal at ±1σ:
+Per bin, with $R_\pm$ = varied/nominal at ±1σ:
 
-`A = (R₊ − 1) + (R₋ − 1)`
+$A = (R_+ - 1) + (R_- - 1)$
 
-- Linear response: `A` consistent with 0.
-- A coherent shape in `A`: there is a quadratic (non-linear) term.
+- Linear response: $A$ consistent with 0.
+- A coherent shape in $A$: there is a quadratic (non-linear) term.
 
 ### What "statistical fluctuation" means here
 
@@ -87,9 +87,9 @@ H1, shape only (area normalised)     chi2/ndf = ... / ...   p = ...
 ```
 
 Details:
-- Errors = stat errors of `r_v` (event statistics of both samples). Beam-sim fluctuations **not** included, so the p-values are a worst case for the weights.
+- Errors = stat errors of $r_v$ (event statistics of both samples). Beam-sim fluctuations **not** included, so the p-values are a worst case for the weights.
 - Bins with empty nominal are skipped.
-- The shape-only H0 test scales varied to the **nominal** total. The shape-only H1 test scales it to the **−1σ universe** total, since the reweight itself lowers the total by ~1%. Both lose one degree of freedom (`ndf − 1`).
+- The shape-only H0 test scales varied to the **nominal** total. The shape-only H1 test scales it to the **−1σ universe** total, since the reweight itself lowers the total by ~1%. Both lose one degree of freedom ($\text{ndf} - 1$).
 - `p = TMath::Prob(chi2, ndf)` (needs `#include "TMath.h"`).
 
 Code:
@@ -179,9 +179,9 @@ Universe ordering checked in `CAFAna/Core/Multiverse.cxx` (`Hypercross`): 0 = no
 - **Normalisation:** compare the **integrated flux per POT** at SAND in the nominal and varied flux files.
   - Varied already ~1.6% higher per POT: the excess comes from the flux normalisation, not GENIE or reco.
   - Equal per POT: look at how POT was accumulated in the varied CAFs (number of spills, POT per file).
-- **Shape:** add an extra uncorrelated per-bin error `s` in quadrature and find the value giving χ²/ndf ≈ 1 for shape-only H1.
-  - `s` ≲ 1%: plausible beam-sim fluctuation, so the shape is consistent with the reweight.
-  - `s` of several %: the shapes really differ; check the horn current used for the varied sample.
+- **Shape:** add an extra uncorrelated per-bin error $s$ in quadrature and find the value giving χ²/ndf ≈ 1 for shape-only H1.
+  - $s$ ≲ 1%: plausible beam-sim fluctuation, so the shape is consistent with the reweight.
+  - $s$ of several %: the shapes really differ; check the horn current used for the varied sample.
 
 ## Results with νμ CC + SAND FV selection (2026-11-25)
 
@@ -207,7 +207,7 @@ H1, shape only (area normalised)           chi2/ndf = 51.8612  / 49   p = 0.3629
 | Varied (`horn_current_neg`) | 70,038 | **0.988 ± 0.005** |
 | +1σ reweight (universe 2) | 71,597 | 1.010 |
 
-- Error: `√(1/72800 + 1/70898)` ≈ 0.5%.
+- Error: $\sqrt{1/72800 + 1/70898}$ ≈ 0.5%.
 - Varied vs −1σ: 0.2% apart, well within errors. About 2.3σ from "no effect" and about 4σ from +1σ.
 - The +1.6% excess seen without cuts is **gone**.
 
@@ -241,7 +241,7 @@ For this question χ² fits better. KS is still useful as a cross-check (see the
    χ² on histograms uses the per-bin errors directly, which already account for the weights.
 3. **KS assumes two independent samples.** The −1σ universe is made of the **same events as the nominal**, reweighted. KS of varied vs −1σ would treat the nominal statistics as independent, which they aren't. The χ² on ratios handles this explicitly (see below).
 4. **χ² extends naturally:**
-   - extra errors in quadrature (e.g. the beam-sim error `s`), or a covariance matrix for systematics;
+   - extra errors in quadrature (e.g. the beam-sim error $s$), or a covariance matrix for systematics;
    - Δχ² between H0 and H1 (e.g. 63.9 − 52.4 = 11.5) says which hypothesis is preferred and by how much; KS only gives "compatible or not" for each one separately;
    - the CAFAna fit for beam monitoring uses χ² / Poisson likelihood, so the numbers are directly comparable.
 
@@ -261,20 +261,20 @@ Yes, as long as the model's own statistical error is in the χ². In this test i
 
 **Where the model's error sits.** Per bin the test computes
 
-`d = r_v − r_u = h_v/h_n − hs₀/h_n = (h_v − hs₀) / h_n`
+$d = r_v - r_u = h_v/h_n - hs_0/h_n = (h_v - hs_0)/h_n$
 
-i.e. varied − (−1σ prediction), up to the common 1/h_n. Its true variance is `σ²(h_v) + σ²(hs₀)`:
-- `σ²(h_v)`: statistics of the varied sample.
-- `σ²(hs₀) = Σ wᵢ²`: statistics of the model, from the nominal events. Since the weights are close to 1 (within ±3%), this ≈ `σ²(h_n)`.
+i.e. varied − (−1σ prediction), up to the common 1/h_n. Its true variance is $\sigma^2(h_v) + \sigma^2(hs_0)$:
+- $\sigma^2(h_v)$: statistics of the varied sample.
+- $\sigma^2(hs_0) = \sum w_i^2$: statistics of the model, from the nominal events. Since the weights are close to 1 (within ±3%), this ≈ $\sigma^2(h_n)$.
 
-The error used is that of `r_v = h_v/h_n`. `Divide` propagates **both** histograms' errors: `σ(r_v) ≈ √(σ²(h_v) + σ²(h_n)) / h_n`. That is the right variance: the `σ²(h_n)` term **is** the model's statistical error.
+The error used is that of $r_v = h_v/h_n$. `Divide` propagates **both** histograms' errors: $\sigma(r_v) \approx \sqrt{\sigma^2(h_v) + \sigma^2(h_n)}/h_n$. That is the right variance: the $\sigma^2(h_n)$ term **is** the model's statistical error.
 
-**Why `r_u` has zero error** (`SetBinError(b, 0)`): the −1σ universe and the nominal are made of the same events, so their fluctuations almost cancel in the ratio. Giving `r_u` an error too would count the nominal statistics **twice** and make χ² too small.
+**Why $r_u$ has zero error** (`SetBinError(b, 0)`): the −1σ universe and the nominal are made of the same events, so their fluctuations almost cancel in the ratio. Giving $r_u$ an error too would count the nominal statistics **twice** and make χ² too small.
 
-The same holds for H0 (model = 1): `d = (h_v − h_n)/h_n`, variance `σ²(h_v) + σ²(h_n)`, again the error of `r_v`.
+The same holds for H0 (model = 1): $d = (h_v - h_n)/h_n$, variance $\sigma^2(h_v) + \sigma^2(h_n)$, again the error of $r_v$.
 
 **Approximations:**
-- Weights ≠ 1: `Σwᵢ²` differs from `Σ1` by a few % at most, negligible on χ². Exact version: bin error² = `(σ²(h_v) + Σwᵢ²) / h_n²`.
+- Weights ≠ 1: $\sum w_i^2$ differs from $\sum 1$ by a few % at most, negligible on χ². Exact version: bin error² = $(\sigma^2(h_v) + \sum w_i^2)/h_n^2$.
 - The weights themselves have an uncertainty: the flux tables come from a finite-statistics beam simulation. Not included, same as the beam-sim fluctuations; makes the p-values a worst case.
 - Shape-only tests: here one thing **does** come from the tested sample, the scale factor (from the varied total). That's why those tests use ndf − 1.
 
@@ -283,14 +283,14 @@ The same holds for H0 (model = 1): `d = (h_v − h_n)/h_n`, variance `σ²(h_v) 
 With the selection over 0–20 GeV, both χ²/ndf are close to 1 (H0 63.9/50, p = 0.09; H1 52.4/50, p = 0.38), so neither is rejected by its own goodness of fit. That does **not** mean the data support both equally.
 
 - **Dilution:** only ~10 of the 50 bins (≈ 3–6 GeV) are sensitive to the horn current. The other ~40 contribute ≈ 1 each to both χ², so both totals stay close to ndf. The goodness of fit over 50 bins is a weak test for this question.
-- **The right quantity is Δχ² = χ²(H0) − χ²(H1)**, the likelihood ratio between the two hypotheses: `L(H1)/L(H0) = e^(Δχ²/2)`. Over 0–20 GeV: Δχ² = 11.5, so ≈ 300× more likely under H1, ≈ 3.4σ.
+- **The right quantity is Δχ² = χ²(H0) − χ²(H1)**, the likelihood ratio between the two hypotheses: $L(H_1)/L(H_0) = e^{\Delta\chi^2/2}$. Over 0–20 GeV: Δχ² = 11.5, so ≈ 300× more likely under H1, ≈ 3.4σ.
 
 ## χ² in a restricted energy range (2026-11-26)
 
 Added to the macro: `chi2_range(label, model, scale, normalised)`, the same four tests but only on the bins whose centre is in `[emin, emax]`.
 - Bins: `bmin = FindBin(emin + 1e-6)`, `bmax = FindBin(emax − 1e-6)`. With 0.4 GeV bins, 2–8 GeV = bins 6–20 (15 bins).
 - Shape only: the scale factor uses the totals **inside** the range (`Integral(bmin, bmax)`), otherwise a normalisation difference outside the range would remain as an offset.
-- Prints Δχ² (H0 − H1) and `√Δχ²` as an approximate number of σ, full and shape only.
+- Prints Δχ² (H0 − H1) and $\sqrt{\Delta\chi^2}$ as an approximate number of σ, full and shape only.
 - Compile bug met: without `return c;` at the end of the lambda its return type is `void`, so `const double c0 = chi2_range(...)` fails with "void value not ignored as it ought to be".
 
 ### Results (selection νμ CC + SAND FV)
@@ -342,9 +342,9 @@ Reporting caveat: choosing the range after looking at the data is mild tuning. H
 
 Instead of testing only μ = 0 (H0) and μ = 1 (H1), leave the size of the shift free:
 
-`model(μ) = 1 + μ · (r_u − 1)`
+$\text{model}(\mu) = 1 + \mu\,(r_u - 1)$
 
-The model is linear in μ, so the minimum has an exact solution (`x = r_u − 1`, `y = scale·r_v − 1`, `e` = error):
+The model is linear in μ, so the minimum has an exact solution ($x = r_u - 1$, $y = \text{scale}\cdot r_v - 1$, $e$ = error):
 
 ```
 μ̂   = Σ(x·y/e²) / Σ(x²/e²)
@@ -358,11 +358,11 @@ Outputs:
 - Variants: full and shape only (scale recomputed at each μ, so a small scan), 0–20 and 2–8 GeV.
 - Scan of χ²(μ) − χ²_min for μ ∈ [−1, 3], saved as `workspace/chi2_mu_scan.png`, with lines at Δχ² = 1, 4 and at μ = 0, 1.
 - Rough expectation from the current numbers: μ̂ ≈ 0.8–1 ± ~0.3.
-- Assumes a response linear in μ, the same assumption as the weights (`1 + σ·Δ`). Fine for μ ∈ [0, ~1.5].
+- Assumes a response linear in μ, the same assumption as the weights ($1 + \sigma\Delta$). Fine for μ ∈ [0, ~1.5].
 
 ## What the p-value means
 
-**Definition:** `p = P(χ² ≥ χ²_observed | hypothesis true)`. It is what `TMath::Prob(χ², ndf)` returns.
+**Definition:** $p = P(\chi^2 \ge \chi^2_\text{obs} \mid \text{hypothesis true})$. It is what `TMath::Prob(χ², ndf)` returns.
 
 - If the hypothesis is true and the errors are Gaussian and correct, χ² follows the χ² distribution with ndf degrees of freedom (mean = ndf; for 15 ndf, typical values ≈ 7–25). p is the area of its right tail beyond the observed value.
 - **H0 in 2–8 GeV, χ² = 25.3/15, p = 0.046:** if the horn current did nothing, repeating the experiment with independent statistics, only 4.6% of the time would the disagreement be this large or larger. Just below the conventional 5% threshold.
@@ -374,7 +374,7 @@ Outputs:
 - **It doesn't compare two hypotheses.** Each p tests one hypothesis alone; to choose between H0 and H1 use Δχ².
 
 **Δχ² and "σ":**
-- `L(H1)/L(H0) = e^(Δχ²/2)`. With Δχ² = 10.4: e^5.2 ≈ 180, i.e. the data are ~180× more likely under H1.
+- $L(H_1)/L(H_0) = e^{\Delta\chi^2/2}$. With Δχ² = 10.4: e^5.2 ≈ 180, i.e. the data are ~180× more likely under H1.
 - "√Δχ² σ" (≈ 3.2σ) is an **approximation**, exact when H0 and H1 are two values of one parameter (μ = 0 and μ = 1) and χ² is a parabola in it. That's why the μ fit is the cleanest way: (μ̂ − 0)/σ_μ is a well-defined number of σ.
 
 | σ (Gaussian, two-sided) | p |
@@ -399,7 +399,7 @@ So H0's p = 0.046 in 2–8 GeV ≈ 2σ.
 - [ ] Implement the μ fit (μ̂ ± σ_μ, χ²(μ) scan plot).
 - [ ] Inverted FV (`!inSANDFV`): plot vertex X and Z, nominal vs varied, to locate the no-cut excess.
 - [ ] Compare the integrated flux per POT at SAND, nominal vs varied (explains the +1.6%?).
-- [ ] Add the extra-error `s` scan to the macro for the shape-only H1 test.
+- [ ] Add the extra-error $s$ scan to the macro for the shape-only H1 test.
 - [ ] Compare nominal and varied flux histograms with errors; ideally nominal A vs nominal B.
 - [ ] Find out which horn current (kA) was used for `horn_current_neg`, vs the table's 1σ.
 - [ ] If possible, get a +1σ varied sample for the linearity test.
@@ -428,7 +428,7 @@ The −1σ HornCurrent reweight describes the full-statistics varied sample. In 
 - Vertices: no shape effect, as expected (the horn current should not move the vertex distribution inside SAND).
 - Stable with respect to the earlier run with fewer nominal files (7.1248e18 POT): Δχ² full 45.6 → 43.0, shape only 21.3 → 19.7.
 
-**Normalisation check.** Total ratio error `√(1/286844 + 1/295924) ≈ 0.26%`. The 1.07% deficit after POT scaling is ≈ 4σ, i.e. χ² ≈ 17. This matches the vertex Δχ² (17.3 Z, 16.8 X): on the vertices the Δχ² is all normalisation.
+**Normalisation check.** Total ratio error $\sqrt{1/286844 + 1/295924} \approx 0.26\%$. The 1.07% deficit after POT scaling is ≈ 4σ, i.e. χ² ≈ 17. This matches the vertex Δχ² (17.3 Z, 16.8 X): on the vertices the Δχ² is all normalisation.
 
 **Per-bin sensitivity.** The ratio error per bin is ~1% on the energy peak, ~1.8% (Z) and ~1.5% (X) on the vertices, against a ~1% effect. On the vertices the effect is below 1σ per bin and shows only when bins are combined.
 
@@ -439,7 +439,7 @@ Expected statistical band under H1 = how much varied/nominal should scatter arou
 Reading the band:
 - Red points scattered in and out, no trend: compatible with H1.
 - A run of consecutive points all above or all below: the reweight does not describe the varied sample there.
-- Band narrower than `|r_u − 1|`: the horn-current effect is resolved bin by bin. Wider (vertices): it shows only when bins are combined.
+- Band narrower than $\lvert r_u - 1\rvert$: the horn-current effect is resolved bin by bin. Wider (vertices): it shows only when bins are combined.
 
 What the energy plot shows (values read by eye):
 - **Overall**: red points scatter around the band as expected from statistics, no systematic trend over most of the spectrum.
@@ -454,13 +454,13 @@ To test the 4.5–5.5 GeV region, a χ² on 4–6 GeV and a pull pad were added 
 
 **Definition.** The pull is the distance between what is observed and what a hypothesis predicts, in units of the expected error:
 
-```latex
+$$
 \text{pull} = \frac{r_v - r_u}{\sigma_{\text{band}}}
-```
+$$
 
-- `r_v`: observed varied/nominal.
-- `r_u`: H1 prediction, universe 1 / nominal.
-- `σ_band`: expected statistical scatter under H1.
+- $r_v$: observed varied/nominal.
+- $r_u$: H1 prediction, universe 1 / nominal.
+- $\sigma_\text{band}$: expected statistical scatter under H1.
 
 A pull of −2 means the observed ratio is 2σ below the H1 prediction. Pulls put all bins on the same scale, which matters because the band width changes: ~±1% on the peak, ~±4% at 15 GeV. A 1% deviation is 1σ on the peak and 0.25σ in the tail.
 
@@ -479,7 +479,7 @@ A pull of −2 means the observed ratio is 2σ below the H1 prediction. Pulls pu
 | Spread much wider than ±1 | Errors underestimated, or H1 wrong everywhere |
 | Spread much narrower than ±1 | Errors overestimated, or samples not independent |
 
-**Link with χ².** `χ² = Σ pull²` (the χ² uses the error of `r_v` instead of `σ_band`, almost identical). So χ²(H1) = 9.4/15 summarises in one number what the pulls show bin by bin. The pulls also show *where* the deviations are and whether neighbouring bins agree, which the χ² loses: squaring and summing ignores the sign and the bin order.
+**Link with χ².** $\chi^2 = \sum \text{pull}^2$ (the χ² uses the error of $r_v$ instead of $\sigma_\text{band}$, almost identical). So χ²(H1) = 9.4/15 summarises in one number what the pulls show bin by bin. The pulls also show *where* the deviations are and whether neighbouring bins agree, which the χ² loses: squaring and summing ignores the sign and the bin order.
 
 **Criterion for the dip.** If the 4.5–5.5 GeV pulls show three or more consecutive points around −1.5 or −2, and χ²(H1) on 4–6 GeV has a low p-value, the reweight really underestimates the depth of the dip.
 
@@ -568,11 +568,11 @@ Varied / universe 1 = 0.9993: the −1σ reweight reproduces the ~1% deficit. Un
 | B: goodness of fit of H1 | Does the −1σ reweight describe the varied sample? | H1 exact (μ = 1, nothing else) | 9.4/15, p = 0.46: not rejected |
 | C: equivalence (μ fit) | Is the reweight right within δ? | \|μ − 1\| ≥ δ | **to do** |
 
-**What the numbers refer to.** "Data" = the varied MC (`horn_current_neg`, 7.13e18 POT, 286 844 events); reference = nominal MC (7.28e18 POT, 295 924 events). Selection νμ CC + SAND FV, reco Enu, 2–8 GeV (15 bins of 0.4 GeV). MC statistical errors only (`σ(r_v)` from both samples, ~1% per bin on the peak). "Low statistics" means few generated MC events.
+**What the numbers refer to.** "Data" = the varied MC (`horn_current_neg`, 7.13e18 POT, 286 844 events); reference = nominal MC (7.28e18 POT, 295 924 events). Selection νμ CC + SAND FV, reco Enu, 2–8 GeV (15 bins of 0.4 GeV). MC statistical errors only ($\sigma(r_v)$ from both samples, ~1% per bin on the peak). "Low statistics" means few generated MC events.
 
-**Why A is not enough.** A compares only the two points μ = 0 and μ = 1. Expected `Δχ² ≈ (2μ − 1)·Σx²/e² ≈ (2μ − 1)·43`: a reweight off by 30% (μ = 0.7) would still give Δχ² ≈ 17, i.e. "H1 preferred at ~4σ".
+**Why A is not enough.** A compares only the two points μ = 0 and μ = 1. Expected $\Delta\chi^2 \approx (2\mu - 1)\sum x^2/e^2 \approx (2\mu - 1)\cdot 43$: a reweight off by 30% (μ = 0.7) would still give Δχ² ≈ 17, i.e. "H1 preferred at ~4σ".
 
-**Why B is not enough.** B looks for deviations in all 15 bins and dilutes its power: a true μ adds on average only `(1 − μ)²·43` to χ²(H1), while χ² with 15 ndf fluctuates by ±√30 ≈ ±5.5. Probability of rejecting H1 at 5% (Σx²/e² = 43):
+**Why B is not enough.** B looks for deviations in all 15 bins and dilutes its power: a true μ adds on average only $(1 - \mu)^2\cdot 43$ to χ²(H1), while χ² with 15 ndf fluctuates by ±√30 ≈ ±5.5. Probability of rejecting H1 at 5% (Σx²/e² = 43):
 
 | True μ | Power of B (GOF, 15 ndf) | Power of the test μ = 1 (fit, 1 ndf) |
 |---|---|---|
@@ -587,7 +587,7 @@ B remains useful because it sees *any* deviation (e.g. a shifted dip), while the
 
 ### The μ fit
 
-Model `model(μ) = 1 + μ·(r_u − 1)`, per bin `x = r_u − 1`, `y = scale·r_v − 1`, `e = scale·σ(r_v)`:
+Model $\text{model}(\mu) = 1 + \mu\,(r_u - 1)$, per bin $x = r_u - 1$, $y = \text{scale}\cdot r_v - 1$, $e = \text{scale}\cdot\sigma(r_v)$:
 
 ```
 χ²(μ) = Σ (y − μx)²/e² = χ²_min + (μ − μ̂)²/σ_μ²
@@ -595,12 +595,12 @@ Model `model(μ) = 1 + μ·(r_u − 1)`, per bin `x = r_u − 1`, `y = scale·r_
 σ_μ = 1 / √Σ(x²/e²)          ← depends only on the errors: it is the resolution of the test
 ```
 
-- Correction to an earlier shortcut: `χ²(0) − χ²(1) = (2μ̂ − 1)/σ_μ²`, which equals 1/σ_μ² only if μ̂ ≈ 1. Hence σ_μ ≈ 1/√43 ≈ 0.15 is only an estimate: the fit gives the real number.
-- Shape only: free normalisation `a`, model `a·(1 + μx)`; for each μ the best `a` is analytic, μ is scanned. ndf = n − 2.
+- Correction to an earlier shortcut: $\chi^2(0) - \chi^2(1) = (2\hat\mu - 1)/\sigma_\mu^2$, which equals 1/σ_μ² only if μ̂ ≈ 1. Hence σ_μ ≈ 1/√43 ≈ 0.15 is only an estimate: the fit gives the real number.
+- Shape only: free normalisation $a$, model $a\,(1 + \mu x)$; for each μ the best $a$ is analytic, μ is scanned. ndf = n − 2.
 
 ### Equivalence (TOST) and where 1.645 comes from
 
-Two one-sided tests at 5% each: reject μ ≤ 1 − δ if `μ̂ − 1.645σ_μ > 1 − δ`; reject μ ≥ 1 + δ if `μ̂ + 1.645σ_μ < 1 + δ`. Both rejected ⇔ the **90%** interval `μ̂ ± 1.645σ_μ` lies inside [1 − δ, 1 + δ].
+Two one-sided tests at 5% each: reject μ ≤ 1 − δ if $\hat\mu - 1.645\,\sigma_\mu > 1 - \delta$; reject μ ≥ 1 + δ if $\hat\mu + 1.645\,\sigma_\mu < 1 + \delta$. Both rejected ⇔ the **90%** interval $\hat\mu \pm 1.645\,\sigma_\mu$ lies inside [1 − δ, 1 + δ].
 - 1.645 = Gaussian quantile with 5% in **one** tail (1.96 is 2.5% per tail, two-sided 95%).
 - The total error stays ≤ 5% (not 10%) because the two nulls are mutually exclusive: the true μ can't be both ≤ 1 − δ and ≥ 1 + δ.
 - Smallest tolerance you can claim: **δ = |μ̂ − 1| + 1.645·σ_μ**. With σ_μ = 0.15: μ̂ = 1 → 25%; μ̂ = 0.9 or 1.1 → 35%.

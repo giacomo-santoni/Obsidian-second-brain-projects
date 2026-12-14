@@ -30,13 +30,13 @@ Besides reco Enu, which observables are sensitive to a HornCurrent shift in SAND
 How to read it:
 - **Most of the sensitivity is normalisation** (full vs shape only). The total event count depends on the POT accounting and on the absolute flux normalisation, which in real data have uncertainties of several %. The robust number for beam monitoring is the shape-only one.
 - **Δχ² fluctuates a lot.** For two simple hypotheses (H0 vs H1, no free parameters), if H1 is true Δχ² has mean S (the expected separation) and standard deviation ≈ 2√S. With S ≈ 5–20 this is ±4.5–9. So 4.6 vs 8.4 (p_μ 1D vs p_T–p_L) or 19.7 vs 21.6 (Enu 1D vs Enu–y) are **not** significant differences.
-- **√Δχ² as "σ".** Reasonable here because the weight is linear in the dial: `w = w0 + σ (w1 − w0)`. √Δχ² ≈ 5 means a fit of the dial would measure it with an uncertainty of ≈ 1/5 = 0.2σ.
+- **√Δχ² as "σ".** Reasonable here because the weight is linear in the dial: $w = w_0 + \sigma\,(w_1 - w_0)$. √Δχ² ≈ 5 means a fit of the dial would measure it with an uncertainty of ≈ 1/5 = 0.2σ.
 - **Like for like.** In the same run the reco vertex Z / X spectra used `kNuMuCC` (no FV cut), so their full Δχ² (≈ 95) is not comparable with the rows above: larger sample, and only normalisation (shape only ≈ 1–2).
 
 ## Reco Enu vs vertex X (not pursued)
 
 Plotting reco vertex X alone shows almost no difference between varied and nominal. This is mostly physics, not the cut:
-- SAND sits ~574 m from the target. The FV cut keeps `|x| < 159 cm` (inner volume) or `< 169 cm` (front ECAL), i.e. a ~3.2 m window, which is ±1.6 m / 574 m ≈ **±0.16° off-axis**.
+- SAND sits ~574 m from the target. The FV cut keeps $\lvert x\rvert < 159\ \text{cm}$ (inner volume) or $< 169\ \text{cm}$ (front ECAL), i.e. a ~3.2 m window, which is ±1.6 m / 574 m ≈ **±0.16° off-axis**.
 - Over such a small angle the transverse beam profile is almost flat, and the horn current barely changes it. A spectrum that changes visibly with position needs tens of metres (DUNE-PRISM moves by ~30 m, ~3°).
 - The horn current changes the event rate and the energy spectrum, not the position distribution inside SAND.
 - The FV cut is the same for both samples, so it cannot create or cancel a difference; it only narrows the range.
@@ -59,29 +59,29 @@ The expectation: a flux change moves events along p_L (small angle, high momentu
 
 ND hall coordinates: z horizontal, y up. The LBNF beam points **down** by a ≈ 0.101 rad ≈ 5.8° w.r.t. the horizontal. The beam direction in hall coordinates is
 
-```latex
+$$
 \hat b = (0,\ -\sin a,\ \cos a), \qquad |\hat b|^2 = \sin^2 a + \cos^2 a = 1
-```
+$$
 
 Longitudinal component = scalar product with the beam direction:
 
-```latex
+$$
 p_L = \vec p \cdot \hat b = -p_y \sin a + p_z \cos a
-```
+$$
 
-Transverse component: second axis perpendicular to the beam in the y–z plane, `ŷ' = (0, cos a, sin a)` (check: `b̂ · ŷ' = −sin a cos a + cos a sin a = 0`). x is unchanged (rotation around x):
+Transverse component: second axis perpendicular to the beam in the y–z plane, $\hat y' = (0,\ \cos a,\ \sin a)$ (check: $\hat b \cdot \hat y' = -\sin a \cos a + \cos a \sin a = 0$). x is unchanged (rotation around x):
 
-```latex
+$$
 p_{y'} = p_y \cos a + p_z \sin a, \qquad p_T = \sqrt{p_x^2 + p_{y'}^2} = \sqrt{p^2 - p_L^2}
-```
+$$
 
 As a matrix:
 
-```latex
+$$
 \begin{pmatrix} p_x \\ p_{y'} \\ p_L \end{pmatrix} =
 \begin{pmatrix} 1 & 0 & 0 \\ 0 & \cos a & \sin a \\ 0 & -\sin a & \cos a \end{pmatrix}
 \begin{pmatrix} p_x \\ p_y \\ p_z \end{pmatrix}
-```
+$$
 
 **Numerical check** (a = 0.101, sin a = 0.1008, cos a = 0.9949), 4 GeV muon exactly along the beam, p = 4 b̂ = (0, −0.4033, 3.9796) GeV:
 - p_L = 0.0407 + 3.9593 = 4.000 GeV, p_y' = −0.4012 + 0.4012 = 0 → p_T = 0, θ = 0°.
@@ -125,12 +125,12 @@ Binning: p_L edges 0, 1, 2, 3, 4, 5, 6, 8, 10 GeV; p_T 6 bins over 0–1.5 GeV; 
 
 ### Definition and check
 
-```latex
+$$
 y = 1 - \frac{E_\mu}{E_\nu}
-```
+$$
 
 with E_ν = `Enu.calo` and E_μ the energy of the primary reco muon in `part.sandreco` (the selection requires exactly one primary muon). Check on the nominal sample:
-- 97.9% of events with 0 ≤ y ≤ 1; the ~2% outside is compatible with resolution. So `Enu.calo` includes the muon energy and this definition is right (otherwise one would need `y = E_had / (E_had + E_μ)`).
+- 97.9% of events with 0 ≤ y ≤ 1; the ~2% outside is compatible with resolution. So `Enu.calo` includes the muon energy and this definition is right (otherwise one would need $y = E_\text{had}/(E_\text{had} + E_\mu)$).
 - 0 events without a muon or with E_ν ≤ 0.
 - ⟨y⟩ = 0.434, in the range expected for νμ CC.
 
