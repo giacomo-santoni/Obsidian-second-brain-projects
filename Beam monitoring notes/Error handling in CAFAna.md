@@ -9,6 +9,9 @@ date: 2026-11-30
 
 Context: the varied vs reweighted-nominal comparison in [[HornCurrent reweight vs varied sample]]. Weights: [[Flux systematics weights]].
 
+> [!info] General version
+> The derivations behind this note, valid for both CAFAna and the dk2nu flux comparisons, are in [[About statistical error propagation]]. That note covers weighted entries, covariance, true vs reco binning, ±1σ combinations, reused files, flux noise and the table errors. This note keeps the CAFAna-specific parts.
+
 ## Scaling is a weight
 
 Each event enters a bin with weight $w$. The bin content is $C = \sum w$, and its variance is $\sum w^2$ (each event is Poisson with variance ≈ 1, and carries $w$).
@@ -155,6 +158,17 @@ How to estimate it:
 1. Quick check: plot the weight histograms vs true energy, with errors. Visible bin-to-bin jumps of ~1% mean it matters.
 2. Replicas: make ~50 copies of the weight histograms, each bin fluctuated within its stat error; recompute $r_u$ for each; per-bin spread = error, spread across bins = covariance matrix.
 3. If comparable to $\sigma(r_v)$: add the covariance to the χ² of H1, $\chi^2 = \Delta^T (V_{r_v} + V_\text{beam})^{-1} \Delta$.
+
+**Update 2026-12-14.**
+- **Noise of the varied and nominal fluxes: measured.**
+  - The nominal production reused 288 dk2nu files, which gives 0.2–1.6% per bin in the FV. The varied production used 1000 files.
+  - Including this noise raises the error of the event-level μ by ×1.13 ([[HornCurrent table vs dk2nu fluxes and SAND table#Flux statistical noise per region]]).
+  - How it enters the ratios: [[About statistical error propagation#11. Case G: two stages, flux noise frozen into the events]].
+- **Noise of the weight table: the file has no usable errors.**
+  - The bin errors of `HornCurrent/ND_nu_numu_4` are √content (no `Sumw2`), so replicas (step 2) cannot use them.
+  - Step 1 was done at flux level instead: below 2.5 GeV the table zig-zags by ±0.3–0.4% per bin, while the dedicated dk2nu shifts are smooth.
+  - This is below the CAFAna per-bin errors (~1%), and reco smearing averages it further.
+  - Details: [[About statistical error propagation#12. Case H: errors of the weight table]].
 
 ## `utils.h`
 

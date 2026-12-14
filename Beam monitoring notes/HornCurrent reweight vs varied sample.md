@@ -725,7 +725,19 @@ For future flux parameters, only the beam simulation would need to be rerun with
 - [ ] Find the flux files of nominal and `horn_current_neg`, and the kA shift of the varied sample.
 - [ ] Write the flux-level comparison script.
 
+## Flux-level follow-up with ±1σ and all nominal files (2026-12-14)
+
+The flux-level plan above was carried out on 2026-12-04 ([[HornCurrent table vs dk2nu fluxes and SAND table]]). It was repeated on 2026-12-12/14 with a nominal of 1007 distinct dk2nu files (272 before) and with the +1σ sample. Details: section 12 of that note. Error derivations: [[About statistical error propagation]].
+
+What it means for the event-level test here:
+- **The reweight with the original table, at flux level:** varied/nominal follows 1 ± h to within ~1% of the flux. The amplitude is too large, μ ≈ 0.86–0.91 (−1σ) and 0.80–0.85 (+1σ). The rising edge of the dip comes ~0.15–0.2 GeV too early.
+- **These differences are invisible at event level.** They are ≲ 1% of the flux, while the per-bin event errors are ~1% at the peak, and reco smearing averages out the table's bin-to-bin noise (±0.3% below 2.5 GeV). This is why χ²(H1) ≈ ndf here, while the flux-level χ² is in the thousands.
+- **Linearity (hypothesis 4 above) holds at flux level.** With ±1σ, (+1σ − nom) and (nom − −1σ) differ by ≲ 0.2% per bin. The residuals of the ±1σ reweight tests are mirror images, which is the signature of a wrong table slope, not of non-linearity or nominal noise. The "−1σ = mirrored +1σ" construction is therefore fine.
+- **The +1.6% no-cut excess** (section "Results without cuts") is **not in the on-axis flux**: there the varied/nominal flux ratio is 0.994 per POT, as the table predicts (0.992). This agrees with the earlier conclusion that the excess comes from events outside the FV and from the production, not from the flux at the beam axis.
+
 ## Related
+- [[About statistical error propagation]]
+- [[HornCurrent table vs dk2nu fluxes and SAND table]]
 - [[Other possible less sensitive observables]]
 - [[Error handling in CAFAna]]
 - [[Flux systematics weights]]

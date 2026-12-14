@@ -466,6 +466,176 @@ Per-bin noise today:
 - Output files with absolute GPFS paths are not transferred back by condor, so the jobs write their logs directly to GPFS (`exec > ...`).
 - Each run generates its own `.sub` from a template with `sed` (`@RESULTS@`). Submit the generated file, not the template.
 
+## 12. On-axis point, slice average and current scan with all nominal files (2026-12-12/14)
+
+**Why.** Between 2026-12-07 and 12-10 the official nominal folder grew from 272 to **1007** dk2nu files (735 added). The 300 kA nominal is now as large as the ±1σ samples, so the nominal noise $\varepsilon_n$ (section 10) is about halved. I redid the comparison of the **original** table with the flux at the ND-LAr plane, with:
+- the +1σ sample next to the −1σ one;
+- the 293 kA set;
+- a scan over all available horn currents;
+- an average over the slice instead of one point.
+
+The error formulas used here are derived in [[About statistical error propagation]].
+
+### Setup
+
+Code in `beam_monitoring/flux-files-studies/`:
+
+| script | what it does | output |
+|---|---|---|
+| `hc_reweight_check.py` | flux at one point for nominal and −1σ, plus nominal × (1 − h) | `hc_spectra_allfiles.pkl` |
+| `hc_run_sample.py` | same, for any other dk2nu folder | `hc_spectra_<label>.pkl` |
+| `hc_compare_pm.py [weights] [OEDS21\|293kA]` | ±1σ shifts vs h, χ² | `plots/HornCurrent-shift-pm1sigma*.png` |
+| `hc_current_scan.py` | flux vs horn current, quadratic fit per bin, h vs slope | `plots/HornCurrent-current-scan.png` |
+| `hc_slice_check.py` + `run_slice.sh` | flux on a 13-point grid (one decay feeds all points) | `hc_slice_{nom,neg,pos}.pkl` |
+| `hc_slice_compare.py` | on-axis point vs strip vs slice average | `plots/HornCurrent-slice-average.png` |
+| `hc_reweight_plot_pm.py` | νμ: varied vs nominal × (1 ± h), with a difference panel | `plots/nominal-varied-weighted-HornCurrent-pm1sigma-numu.png` |
+
+**Flux at a point.**
+- `loc_weight` is the vectorised port of `bsim::calcEnuWgt` (R = 100 cm), with the muon-polarisation correction using the muon **production** momentum (`ppdxdz·pppz`, …). It is the same physics as the validated `flux_ratio_sand.py` (section 3), but this copy was not re-validated against `nuray`.
+- Each entry has weight × `nimpwt`, and the flux is normalised to POT summed from `dkmeta/pots`.
+- Energy histograms have 0.25 GeV bins over 0–20 GeV, rebinned afterwards to the table edges.
+
+**Position.**
+- All points are at z = 574 m in **beam coordinates** (the "LBNE NearDet" point of dkmeta), with no detector rotation.
+- On-axis point: (0, 0).
+- Grid: x = 0.125, 0.375, 0.625, 0.875 m (centres of four 0.25 m cells covering [0, 1) m = table slice 4) and y = 0.25, 0.75, 1.25 m (centres of three 0.5 m cells; y > 0 only, assuming the beam is symmetric in y). Equal cells, so the plain mean is the area average.
+- **strip** = the four points at y = 0.25 m, i.e. 0 ≤ x < 1 m, |y| < 0.5 m.
+- **slice** = all 12 points, i.e. 0 ≤ x < 1 m, |y| < 1.5 m (about the height of ND-LAr; my choice).
+
+**Table:** original `flux_variations_FD_and_PRISM_2023.root`, `HornCurrent/ND_nu_<sp>/ND_nu_<sp>_4`, with x measured from the beam axis (no 0.5 m offset).
+
+**Samples** (horn current from `dkmeta/horncfg`):
+
+| current | sample | files | POT |
+|---|---|---|---|
+| 300 kA | official OEDS21 nominal | 1007 | 1.007e9 |
+| 297 / 303 kA | pweather `HornCurrent_{neg,pos}_1_sigma` | 1010 / 1009 | 1.01e9 |
+| 290 / 293 / 296 kA | pweather `HornCurrent293kAforPRISM_{neg_1_sigma,nominal,pos_1_sigma}` | 1000 each | 1.0e9 |
+| 280 / 285 kA | pweather `HornCurrent{280,285}kAforPRISM_nominal` | 1010 / 1008 | 1.0e9 |
+
+One 285 kA file has no `dkmetaTree` and was skipped: `..._HornCurrent285kAforPRISM_nominal_neutrino_00212.dk2nu.root`.
+
+**Errors.** Statistical only, from $\sum w^2$:
+- varied/nominal: independent samples (case A);
+- nominal × (1 ± h) / nominal: no error, because the weight is constant inside each table bin in true energy (case B1);
+- slice average: the mean of the per-point σ, an upper bound because all points share the same decays (case E).
+
+The table has no usable errors (case H).
+
+### Results: amplitude μ (νμ, 2–8 GeV)
+
+Fit $R - 1 = \mu\,(\pm h)$ per sample, as in section 3. Statistical errors only:
+
+| position | −1σ (297 kA) | +1σ (303 kA) |
+|---|---|---|
+| on-axis point | 0.912 ± 0.013 | 0.847 ± 0.014 |
+| strip (\|y\| < 0.5 m) | 0.888 ± 0.013 | 0.826 ± 0.014 |
+| **slice (\|y\| < 1.5 m)** | **0.857 ± 0.013** | **0.799 ± 0.014** |
+| on-axis point, **293 kA set** (290 / 296 kA vs 293 kA) | **1.006 ± 0.014** | **0.947 ± 0.014** |
+
+- **Consistent with 2026-12-04.** With 272 nominal files, test (a) gave μ = 0.83 in slice 4 and 0.885 / 0.844 for slices 4–6 combined. The 293 kA set with the 0.5 m shift gave 0.95 / 0.89. The 1007-file nominal changes nothing at the level of the errors.
+- **The table effect is ~10–20% larger than the real effect at 300 kA**, and less so on axis. Averaging over a larger area lowers μ, because the off-axis points have a smaller effect than the table's slice-4 value.
+- **The 293 kA set gives μ ≈ 1 in amplitude on axis**, which supports the hypothesis that the table was built from it (section 7).
+
+### Results: shape (χ², E < 10 GeV)
+
+Shift per +1σ compared with h, χ² over 19 bins for νμ:
+
+| | (+1σ − nom) | (nom − −1σ) | (+1σ − −1σ)/2 |
+|---|---|---|---|
+| 300 kA, on-axis | 1047 | 685 | 3376 |
+| 293 kA, on-axis | 665 | 540 | 2316 |
+| 300 kA, slice | 904 | 528 | 2797 |
+
+ν̄μ, νe and ν̄e: (+1σ − −1σ)/2 gives 433/26, 139/26 and 95/31 (300 kA, on-axis). The shifts are at the per-mille level; only ν̄μ is clearly off.
+
+νμ shift per σ in %, nom − (−1σ) [and (+1σ − −1σ)/2], 300 kA:
+
+| E (GeV) | h | on-axis | strip | slice |
+|---|---|---|---|---|
+| 2.50–2.75 | 0.44 | 0.01 [−0.01] | 0.06 [0.00] | 0.11 [0.05] |
+| 2.75–3.00 | 0.89 | 0.53 [0.48] | 0.53 [0.47] | 0.49 [0.44] |
+| 3.00–3.25 | 1.29 | 0.82 [0.83] | 0.85 [0.87] | 0.92 [0.92] |
+| 3.25–3.50 | 2.16 | 1.37 [1.24] | 1.42 [1.29] | 1.53 [1.40] |
+| 3.50–3.75 | 2.97 | 2.12 [1.96] | 2.21 [2.11] | 2.33 [2.20] |
+| 3.75–4.00 | 4.05 | 3.62 [3.50] | 3.55 [3.38] | 3.39 [3.23] |
+| 4.00–4.50 | 4.53 | **5.37** [5.25] | 4.88 [4.77] | **4.31** [4.23] |
+| 4.50–5.75 | 2.93 | 3.30 [3.53] | 3.38 [3.55] | 3.36 [3.50] |
+| 5.75–8.50 | 0.44 | 0.76 [0.57] | 0.61 [0.59] | 0.60 [0.60] |
+
+Errors are ~0.02–0.05 per entry.
+
+- **Peak (4–4.5 GeV):** on axis the flux shift is above h (5.3–5.4% vs 4.5%). Averaging over the slice brings it just below (4.2–4.3%). The slice average is the closest to the table here.
+- **Rising edge (2.75–3.75 GeV):** the flux is below h by 0.4–0.9 points everywhere, and the slice average barely helps. h rises ~0.15–0.2 GeV earlier than the real shift.
+- **4.5–5.75 GeV:** the flux is above h by ~0.4–0.6 points, the same in every geometry.
+- **Integrated (E < 20 GeV):** +0.55% (+1σ − nom) and +0.62% (nom − −1σ) per σ, against +0.77% from h.
+
+![[2026-12-12_HornCurrent-shift-pm1sigma.png]]
+*Shift per +1σ at the on-axis point, 300 kA set. Top: one-sided shifts; bottom: (+1σ − −1σ)/2. Black: table h.*
+
+![[2026-12-12_HornCurrent-slice-average.png]]
+*Top: (+1σ − −1σ)/(2 nom) for the on-axis point (grey), the strip (blue) and the slice (red). Bottom: one-sided shifts of the slice. Horizontal offsets inside a bin are only for readability.*
+
+### Results: reweight test with ±1σ, and the residual decomposition
+
+The plot below is the flux-level version of the event-level test: varied vs nominal × (1 ± h), on axis, νμ. The χ² are 685/19 (−1σ) and 1047/19 (+1σ), with residuals up to ~1% of the flux against errors of 0.06–0.15%.
+
+The **residuals are mirror images** in the two columns. Decomposed as in [[About statistical error propagation#Reading the residuals of the reweight test with ±1σ]]:
+
+| E (GeV) | h [%] | half-difference = slope − h [%] | half-sum = nominal noise + curvature [%] |
+|---|---|---|---|
+| 0.50–0.75 | −0.44 | +0.43 ± 0.03 | +0.01 ± 0.04 |
+| 1.00–1.25 | +0.34 | −0.39 ± 0.03 | −0.07 ± 0.05 |
+| 1.25–1.50 | −0.17 | +0.48 ± 0.03 | +0.12 ± 0.05 |
+| 2.25–2.50 | −0.02 | −0.36 ± 0.03 | −0.03 ± 0.05 |
+| 2.50–2.75 | +0.44 | −0.45 ± 0.03 | −0.03 ± 0.06 |
+| 3.25–3.50 | +2.16 | −0.92 ± 0.04 | −0.13 ± 0.07 |
+| 3.50–3.75 | +2.97 | −1.00 ± 0.05 | −0.16 ± 0.08 |
+| 3.75–4.00 | +4.05 | −0.56 ± 0.06 | −0.13 ± 0.10 |
+| 4.00–4.50 | +4.53 | +0.72 ± 0.06 | −0.12 ± 0.10 |
+| 4.50–5.75 | +2.93 | +0.60 ± 0.07 | +0.23 ± 0.12 |
+| χ² (19 bins) | | **3376** | **32** |
+
+- **The whole disagreement is in the slope.** The table's per-σ shift differs from the true one. Neither the nominal (now 1007 files) nor non-linearity is responsible.
+- **Below 2.5 GeV the half-difference alternates in sign bin by bin**, ±0.3–0.5%. That is the noise of the table itself (h zig-zags while the dk2nu shifts are smooth), consistent with the ~0.3% noise per bin of section 3.
+- **The half-sum is small** (mean over 2–8 GeV −0.04 ± 0.02%) and slightly negative at 3.25–4.5 GeV (~−0.13%, ~1.5σ per bin). It hints at a small curvature, ~3–5% of the effect, the same order as the ±1σ asymmetry of section 5. μ(+1σ) < μ(−1σ) by ~0.06 is the same effect.
+
+![[2026-12-14_nominal-varied-weighted-pm1sigma-numu.png]]
+*νμ at SAND on-axis (z = 574 m), −1σ (left) and +1σ (right). Top: spectra; middle: varied/nominal (points) and 1 ± h (line); bottom: (varied − weighted)/nominal in %, MC statistical errors only.*
+
+### Results: horn-current scan
+
+Eight currents, from 280 to 303 kA. Per table bin, flux(I) is fitted with a quadratic: χ²/ndf = 131/95 (νμ), 133/130, 134/130, 142/155, so the quadratic describes the scan. From it, the slope per σ is $s(E; I_0) = 3\,\text{kA}\cdot\phi'(I_0)/\phi(I_0)$, compared with h for $I_0$ from 280 to 303 kA.
+
+| νμ, E (GeV) | h | s at 285 kA | s at 293 kA | s at 300 kA (±0.02) |
+|---|---|---|---|---|
+| 3.25 | 2.16 | 1.80 | 1.49 | 1.25 |
+| 3.50 | 2.97 | 3.15 | 2.53 | 2.07 |
+| 3.75 | 4.05 | 4.64 | 3.96 | 3.48 |
+| 4.00 | 4.53 | 6.01 | 5.65 | 5.35 |
+| 4.50 | 2.93 | 2.56 | 3.03 | 3.35 |
+
+- **No single current reproduces the shape of h at the on-axis point.** The χ² of h vs s(I₀) is minimal at the edge of the scan (280 kA for νμ, 4132/19; 303 kA for the other flavours).
+- Lowering the current moves the shift peak down in energy, but sharpens it more than h. h looks like a **smeared** version of the slope. That fits a table averaged over an area (and, from section 6, centred 0.5 m off the beam), not over a point.
+
+![[2026-12-12_HornCurrent-current-scan.png]]
+
+### Conclusions
+
+1. With a nominal of 1007 distinct files, the flux-level picture of 2026-12-04 is confirmed:
+   - the original table overestimates the HornCurrent effect at 300 kA, by μ ≈ 0.86 (slice) to 0.91 (on axis) at −1σ, and 0.80–0.85 at +1σ;
+   - the 293 kA set matches its amplitude.
+2. **The shape differs from the real one** at the ~1% level of the flux: h rises earlier and has a lower peak and a lower tail. This is a mismatch in the slope, not nominal noise or non-linearity. Averaging over the slice fixes the peak but not the rising edge.
+3. Below 2.5 GeV the table has its own noise, ±0.3–0.4% per bin, which the file does not document.
+4. For the analysis, the SAND table (section 9), built from the 300 kA ±1σ files, remains the right choice. The original table's shape problems do not affect it.
+
+### Open (this section)
+
+- [ ] Redo the slice average with the exact error (per-decay mean before squaring, case E) instead of the upper bound.
+- [ ] Slice average with the 0.5 m offset and the 293 kA set: does the rising edge match then?
+- [ ] Re-validate `loc_weight` of `flux-files-studies/` against `nuray` on a few nominal files (same check as section 3).
+- [ ] Quantify the curvature from the current scan (second derivative at 300 kA) and compare with the half-sum.
+
 ## Open points
 
 - [ ] Ask the table authors (DUNE flux group, pweather files):
@@ -485,6 +655,7 @@ Per-bin noise today:
 
 ## Related
 
+- [[About statistical error propagation]]
 - [[HornCurrent reweight vs varied sample]]
 - [[Flux systematics weights]]
 - [[Beam monitoring]]
