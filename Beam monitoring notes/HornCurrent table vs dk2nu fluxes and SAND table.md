@@ -15,7 +15,7 @@ How the weights are computed: [[Flux systematics weights]]. The event-level comp
 
 > [!summary] Main conclusions
 > - The HornCurrent table **overestimates** the effect of ±1σ in SAND, by about 15–25 % for νμ at 2–8 GeV. In the flux, μ = 0.86 ± 0.02 for −1σ and 0.82 ± 0.02 for +1σ, where μ = 1 would mean the table is exact.
-> - The table is most likely built from the **HornCurrent293kAforPRISM** set (±3 kA around 293 kA), not from the 300 kA set our productions use. Its x slices also look **shifted by 0.5 m**, which is the ND-LAr offset. This is an inference and must be confirmed with the table authors.
+> - ~~The table is most likely built from the **HornCurrent293kAforPRISM** set~~ **Update 2026-12-16:** with the 0.25 GeV energy offset left free, the **300 kA** set describes the table better; the 293 kA match was produced by the offset. The x slices **are shifted by 0.5 m** (ND-LAr convention): confirmed. See [[HornCurrent weights - location tests and 0.25 GeV energy offset#7b. 293 kA and the 0.5 m x offset, with δE free|section 7b of the offset note]].
 > - The event-level μ = 1.10 ± 0.17 agrees with the flux-level μ = 0.86 ± 0.02 within 1.4σ.
 > - With the SAND table the event-level μ is 1.45 ± 0.22 in the FV and 1.23 ± 0.09 (reco) over the whole volume; see section 10.
 > - The +1σ test shows that the SAND table is right also in the FV. The excess comes from the nominal flux, which fluctuated ~0.2 % up in the FV (272 dk2nu files reused), not from the weights.
@@ -187,6 +187,9 @@ I repeated the offset test with `HornCurrent293kAforPRISM_nominal`, `_neg_1_sigm
 With the 293 kA set and the 0.5 m shift, the table follows the flux slice by slice. The exception is the central slice: 0.045 in the table against 0.037–0.040 in the flux.
 
 **Interpretation, to be confirmed with the authors.** The table was probably built from the 293 kA set, with slices in ND-LAr coordinates shifted by 0.5 m. At 300 kA the real effect of ±3 kA is ~10 % smaller, so in SAND the table overestimates it by ~15 %.
+
+> [!warning] Superseded (2026-12-16)
+> This test assumed no energy offset. With the ~0.22 GeV offset of h left free, the 300 kA set fits the shape better than the 293 kA set (Δχ² ≈ 90–150 over 170 dof), and the 0.5 m x offset is confirmed. The "overestimate by ~15 %" was the energy offset. See [[HornCurrent weights - location tests and 0.25 GeV energy offset#7. Two open points checked: the SAND table, and 293 kA / 0.5 m (2026-12-16)|section 7 of the offset note]].
 
 ![[2026-12-04_offset_profile_numu_293kA_neg.png]]
 
@@ -535,7 +538,7 @@ Fit $R - 1 = \mu\,(\pm h)$ per sample, as in section 3. Statistical errors only:
 
 - **Consistent with 2026-12-04.** With 272 nominal files, test (a) gave μ = 0.83 in slice 4 and 0.885 / 0.844 for slices 4–6 combined. The 293 kA set with the 0.5 m shift gave 0.95 / 0.89. The 1007-file nominal changes nothing at the level of the errors.
 - **The table effect is ~10–20% larger than the real effect at 300 kA**, and less so on axis. Averaging over a larger area lowers μ, because the off-axis points have a smaller effect than the table's slice-4 value.
-- **The 293 kA set gives μ ≈ 1 in amplitude on axis**, which supports the hypothesis that the table was built from it (section 7).
+- **The 293 kA set gives μ ≈ 1 in amplitude on axis**, which supports the hypothesis that the table was built from it (section 7). *(Superseded 2026-12-16: with the energy offset free the 300 kA set fits better; see the offset note, section 7b.)*
 
 ### Results: shape (χ², E < 10 GeV)
 

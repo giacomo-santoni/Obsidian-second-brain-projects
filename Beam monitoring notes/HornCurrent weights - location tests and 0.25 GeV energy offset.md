@@ -255,12 +255,170 @@ For SAND-xy the shifted version is rebuilt from the per-point spectra, with h ta
 1. **The h histograms of the 2023 file have their energy axis offset by δE ≈ 0.22–0.25 GeV**: $h_\text{file}(E) \approx h_\text{true}(E + \delta E)$. It is a constant offset, not a scale and not a bin-index error. This is established for νμ in three independent ND slices.
 2. With h(E − 0.25), the reweight reproduces the dk2nu ±1σ samples to **~0.1% (area averages) and ~0.3% (SAND grid)**. The remaining differences are the precision of h (~0.06–0.1%), the narrow on-axis peak, and a small non-linearity.
 3. **Earlier conclusions that need revisiting:**
-   - "h overestimates the effect by 10–20%" (μ ≈ 0.86–0.91, section 12) and "h overestimates by 40%" in the 2.25–4.5 GeV band: both are at least partly the offset.
+   - "h overestimates the effect by 10–20%" (μ ≈ 0.86–0.91, section 12) and "h overestimates by 40%" in the 2.25–4.5 GeV band: both are the offset. With h(E − 0.25), μ = 1.00–1.05 for the area averages (section 6).
    - "h rises 0.15–0.2 GeV too early": this is the offset.
    - "the noise of the table is ±0.3–0.4% below 2.5 GeV": that sawtooth is real structure that was misaligned. The true noise of h is ~0.06–0.1%.
-   - "no current reproduces h, h is a smeared slope" and "the table was built from the 293 kA set": to redo with the shifted h.
+   - "no current reproduces h, h is a smeared slope" and "the table was built from the 293 kA set": to redo with the shifted h. Done for 293 kA in section 7b: with δE free the 300 kA set is preferred.
 4. Withdrawn intermediate claims: "mirror residuals ⇒ systematic" (noise in h would also give mirror residuals); "σ_h ≈ 0.25%" (that came from the offset).
 5. **Impact:** every ND analysis that uses HornCurrent weights from this file gets an h shifted by one fine bin. The other Focussing parameters probably have the same problem, because they share the edge quirks.
+
+## 6. Amplitude fit μ, with and without the shift (2026-12-16)
+
+This is the same fit as in [[HornCurrent table vs dk2nu fluxes and SAND table#3. Flux computation from the dk2nu files|section 3]] and section 12 of the table note. For each bin of h:
+$$R - 1 = \mu\,(P - 1)$$
+- R = varied/nominal per POT, and e is its statistical error;
+- P = weighted/nominal, which is 1 ± h, or 1 ± ⟨h(E − 0.25)⟩ (flux-weighted inside the bin) with the shift;
+- $\hat\mu = \sum(xy/e^2)/\sum(x^2/e^2)$ and $\sigma_\mu = 1/\sqrt{\sum x^2/e^2}$, with x = P − 1 and y = R − 1;
+- δ90 = |μ̂ − 1| + 1.645 σ_μ (TOST margin at 90%).
+
+μ = 1 means h has the right amplitude.
+
+Two χ² are given:
+- χ²_min, the shape after rescaling the amplitude (ndf = n − 1);
+- χ²(μ = 1), h as it is (ndf = n). Over 0–10 GeV this χ²(μ = 1) is exactly the χ² of the plots in sections 1–5.
+
+As in the table note, the bins are those with centre in 2–8 GeV, i.e. 2–8.5 GeV, 11 bins. Only the error on R is included, not the precision of h, so the χ² are inflated.
+
+**Check:** without the shift, the on-axis point gives 0.913 / 0.847, against 0.912 / 0.847 in section 12. The slice average gives 0.853 / 0.793, against 0.857 / 0.799 there (that grid had 12 points, this one 24).
+
+νμ, 2–8 GeV:
+
+| location | h | σ | μ̂ | (μ̂ − 1)/σ_μ | δ90 | χ²_min/ndf | χ²(μ=1)/ndf |
+|---|---|---|---|---|---|---|---|
+| on-axis point (574 m) | h(E) | −1 | 0.913 ± 0.013 | −6.6 | 0.108 | 365/10 | 408/11 |
+| | h(E) | +1 | 0.847 ± 0.014 | −11.0 | 0.175 | 446/10 | 567/11 |
+| | h(E − 0.25) | −1 | 1.137 ± 0.016 | +8.6 | 0.163 | 79/10 | 153/11 |
+| | h(E − 0.25) | +1 | 1.082 ± 0.017 | +4.8 | 0.110 | 76/10 | 100/11 |
+| slice [0,1) m average (574 m) | h(E) | −1 | 0.853 ± 0.010 | −14.4 | 0.164 | 221/10 | 427/11 |
+| | h(E) | +1 | 0.793 ± 0.011 | −19.3 | 0.225 | 351/10 | 723/11 |
+| | h(E − 0.25) | −1 | **1.047 ± 0.012** | +3.8 | 0.067 | 45/10 | 59/11 |
+| | h(E − 0.25) | +1 | **0.996 ± 0.013** | −0.3 | 0.026 | 14/10 | 14/11 |
+| SAND 10 × 10 grid (594 m) | h(E) | −1 | 0.884 ± 0.010 | −11.4 | 0.132 | 145/10 | 275/11 |
+| | h(E) | +1 | 0.815 ± 0.011 | −17.6 | 0.203 | 235/10 | 545/11 |
+| | h(E − 0.25) | −1 | **1.048 ± 0.012** | +4.0 | 0.068 | 58/10 | 74/11 |
+| | h(E − 0.25) | +1 | **0.981 ± 0.012** | −1.5 | 0.040 | 16/10 | 19/11 |
+
+Over 0–10 GeV (19 bins) the picture is the same. With the shift: slice average 1.039 / 0.999, SAND grid 1.043 / 0.984, on-axis point 1.123 / 1.085. Without it: 0.84 / 0.77, 0.87 / 0.80 and 0.89 / 0.81.
+
+![[2026-12-16_hc-mu-fit-numu.png]]
+*Top: χ²(μ)/(n − 1) per location (exact parabolas). Dashed: h(E); solid: h(E − 0.25). Bottom: per bin, measured shift ±(R − 1) vs predicted ±(P − 1), per +1σ in %, with the fitted line μ·x. Black diagonal: μ = 1. Without the shift, the points on the rising edge (P − 1 ≈ 2–3%) lie well below the diagonal. With the shift they move onto it.*
+
+**Interpretation**
+- **The "h overestimates the effect by 10–20%" of section 12 was the offset.** Without the shift μ = 0.79–0.91 at every location. With h(E − 0.25), the area averages (which is what h describes) give **μ = 1.00–1.05**: the mean of ±1σ is 1.02 for the slice and 1.01 for SAND, with δ90 = 0.03–0.07. The amplitude of h is right once it is read at the right energy.
+- **Why the offset biases μ low.** On the rising edge (2.5–4 GeV), h(E) = h_true(E + 0.25) is larger than the real shift at the same E, so x > y in the bins that carry most of the weight of the fit (large x, small errors). The least-squares slope therefore comes out below 1.
+- **The shape also agrees:** χ²_min drops from 145–446 to 14–79 for 10 dof. At +1σ, the slice and SAND averages are at χ² 14–16/10, which is consistent with statistics.
+- **On axis, μ ≈ 1.08–1.14 with the shift.** A single point has a narrower and higher peak (5.3% at 4–4.5 GeV) than the slice average that h describes. This is the point-vs-area effect of sections 1 and 5, not a defect of h. It is not relevant for SAND, where the flux is averaged over the volume.
+- **μ(−1σ) > μ(+1σ) by 0.05–0.07 at every location**, with or without the shift. This is the small non-linearity (the symmetric part s, or a curvature of flux vs current), the same as the ~0.06 asymmetry in section 12. A symmetric 1 ± h cannot describe it; it is ~3% of the effect per side.
+
+### μ slice by slice at ND-LAr
+
+The same fit, applied to the averages over the three ND slices [0,1), [1,2) and [2,3) m (z = 574 m, |y| < 1.5 m, 4 × 6 grid each). Each average uses h of its own slice (`hc_mu_fit.py nd`). νμ, 2–8 GeV:
+
+| slice | μ, h(E), −1σ / +1σ | χ²_min, h(E) | μ, h(E − 0.25), −1σ / +1σ | χ²_min, h(E − 0.25) |
+|---|---|---|---|---|
+| [0,1) m | 0.853 / 0.793 (±0.011) | 221 / 351 (10 dof) | **1.047 / 0.996** (±0.013) | 45 / 14 |
+| [1,2) m | 0.942 / 0.872 (±0.013) | 229 / 291 (10 dof) | **1.112 / 1.046** (±0.016) | 41 / 32 |
+| [2,3) m | 0.985 / 0.901 (±0.017) | 290 / 265 (11 dof) | **1.139 / 1.053** (±0.019) | 83 / 54 |
+
+Over 0–10 GeV: with the shift 1.039 / 0.999, 1.101 / 1.047 and 1.127 / 1.056.
+
+![[2026-12-16_hc-mu-fit-numu-NDslices.png]]
+*As above, for the three ND slices.*
+
+- **Without the shift, μ looks closer to 1 in slices [1,2) and [2,3) m** (0.87–0.99). That is misleading: χ²_min is 230–290 for 10–11 dof, so the slope is fitted through a wrong shape. The rising edge lies below the diagonal and the peak above, and the two partly cancel in μ.
+- **With the shift the shape agrees in every slice** (χ²_min drops by a factor of 3–9). The amplitude is then exact in slice [0,1) m (mean of ±1σ: 1.02), but **h is 8–10% too small in slices [1,2) and [2,3) m** (means 1.08 and 1.10, 4–5σ from 1 per side).
+- This is the same as the residual already seen after the shift in these slices (−0.3 / −0.4% at 3.5–4.5 GeV, open point below).
+
+**Does the y extent matter?** The per-point spectra (`P`) let me redo the fit for smaller y regions without new jobs. Central values are exact; the errors are an upper bound, because the points share events.
+
+| μ with h(E − 0.25), −1σ / +1σ | \|y\| < 0.25 m | < 0.5 m | < 1.0 m | < 1.5 m |
+|---|---|---|---|---|
+| slice [0,1) m | 1.097 / 1.051 | 1.093 / 1.044 | 1.071 / 1.025 | 1.040 / 0.995 |
+| slice [1,2) m | 1.143 / 1.084 | 1.140 / 1.080 | 1.127 / 1.067 | 1.106 / 1.045 |
+| slice [2,3) m | 1.148 / 1.066 | 1.145 / 1.065 | 1.136 / 1.057 | 1.124 / 1.045 |
+
+(errors ±0.016–0.025; without the shift the same trend, e.g. slice [0,1) m 0.890 → 0.857 at −1σ, as in section 12: point → strip → slice.)
+
+- **The y extent changes the overall level of μ**, by about −0.05 from |y| < 0.25 m to |y| < 1.5 m, and faster at larger y. It does **not** change the shape: the offset and the χ² pattern are the same for any y. This is what "the geometry does not matter" in section 3 refers to.
+- **It moves all slices together.** Slices [1,2) and [2,3) m stay 0.05–0.07 above slice [0,1) m at every y. No single y region makes all three slices μ = 1: a larger region would bring slices [1,2) and [2,3) m towards 1, but push slice [0,1) m below 1 (it is already at 1.02 for |y| < 1.5 m).
+- **So the y extent is not the explanation for the slice-to-slice difference.** Remaining candidates:
+  - the x convention of the slices (the 0.5 m offset question of [[HornCurrent table vs dk2nu fluxes and SAND table#6. Offset test: are the table slices shifted by 0.5 m?|section 6 of the table note]]);
+  - the dk2nu set the table was built from;
+  - the precision of h. The y region used by the table only sets the common level.
+- **μ(−1σ) − μ(+1σ) = 0.05–0.09 in every slice**: the same non-linearity as above.
+
+## 7. Two open points checked: the SAND table, and 293 kA / 0.5 m (2026-12-16)
+
+Both tests fit the table against h_dk2nu with the energy offset left free:
+$$h_\text{table}[lo, hi) = \kappa \cdot h_\text{dk2nu}([lo + \delta E, hi + \delta E)),$$
+with κ a free amplitude and δE scanned from −0.25 to 0.75 GeV. h_dk2nu in arbitrary windows comes from cumulative fine-bin sums (cubic interpolation, as in `hc_dE_fit.py`). Code: `hc_window_fit.py` (common), `hc_sandtable_offset.py`, `hc_293kA_xoffset.py`.
+
+> [!note] κ is the inverse of μ
+> κ = table / true. The μ of section 6 is true / table, so μ ≈ 1/κ.
+
+### 7a. The SAND table does not have the offset
+
+- **Code.** `sand_table/build_table.py` and `sand_fill.py` bin the true Eν with `searchsorted(edges, E, 'right') − 1`, and table bin i gets Δ of [E_i, E_{i+1}). By construction there is no offset.
+- **Numerical check, independent.** Reference: h_dk2nu from the SAND-xy grid (z = 594 m, |x|, |y| < 2.5 m, nominal 1007 files, other code). Grid points are grouped by the SAND-table slice 4 + floor(|x|). The original table goes through the same fit as a control.
+
+νμ, 0.25–13 GeV (17 dof):
+
+| slice | original: δE [GeV] | SAND table: δE [GeV] | SAND: χ²(δE = 0) / χ²(δE = 0.25) |
+|---|---|---|---|
+| 4, \|x\| in [0,1) m | +0.196 ± 0.020 | **+0.047 ± 0.018** | 48 / 183 |
+| 5, [1,2) m | +0.211 ± 0.018 | **+0.014 ± 0.020** | 43 / 263 |
+| 6, [2,3) m | +0.277 ± 0.042 | **+0.027 ± 0.023** | 80 / 292 |
+
+- **SAND table: δE ≈ 0** (+0.01 to +0.05 GeV, within the ±0.02–0.04 GeV interpolation bias of section 4). The original table, in the same fit, gives +0.20–0.28 GeV, as in section 4.
+- So the SAND table is correctly aligned in energy, and the results obtained with it (sections 9–10 of [[HornCurrent table vs dk2nu fluxes and SAND table]]) are not affected by the offset.
+- Its amplitude is κ ≈ 0.90–0.93 of the grid average. This is expected: the table is mass-weighted over volSAND (|y| up to 3.4 m around the SAND axis, dominated by the yoke), while the grid is an area average of |y| < 2.5 m around the beam axis. It also has wide bins above 4 GeV. The remaining χ²min/ndf of 2–4 comes from that geometry difference, which one κ per slice cannot absorb, not from energy alignment.
+
+![[2026-12-16_hc-sandtable-offset-numu.png]]
+*Top: h of the original table (black), of the SAND table (blue), and h_dk2nu at the SAND grid (red). Bottom: χ²/ndf vs δE, κ free.*
+
+### 7b. 293 kA and the 0.5 m x offset, with δE free
+
+Input: the fine (x, |y|, E) fluxes at the ND-LAr plane (z = 574 m) from 2026-12-04, `offset_test/results_20261204_1335` (300 kA: 300 with 272 files / 297 / 303 kA) and `test_293kA/results_20261204_1420` (293 / 290 / 296 kA, 1000 files each). Table slice i rebuilt as x in [−4 + i + s, −3 + i + s). Fit over slices 0–8 together with **one common δE and one common κ** (the table is one construction). 170 dof. The 300 kA nominal has only 272 files, but it enters h only through the denominator: negligible.
+
+νμ, at the best s = +0.5 m:
+
+| set | \|y\| window | δE [GeV] | χ²min / 170 | κ | χ²(δE = 0.25) |
+|---|---|---|---|---|---|
+| 300 kA | < 0.5 m | +0.227 ± 0.007 | **186** | 1.009 | 198 |
+| 300 kA | < 1.5 m | +0.211 ± 0.005 | **325** | 1.058 | 376 |
+| 293 kA | < 0.5 m | +0.166 ± 0.006 | 277 | 0.954 | 474 |
+| 293 kA | < 1.5 m | +0.152 ± 0.005 | 476 | 1.008 | 834 |
+
+Same numbers within ±25 in χ² and ±0.02 GeV in δE with linear, cubic and Akima interpolation.
+
+**The 0.5 m offset in x is confirmed.** For both sets and both |y| windows, χ²min is lowest at s = +0.5 m, by a large margin (300 kA, |y| < 0.5 m: 563 at s = 0, 186 at s = +0.5). It does not depend on δE: the best δE hardly moves with s. The table slices are in ND-LAr coordinates, centred 0.5 m off the beam axis.
+
+**The 293 kA hypothesis is not supported.**
+- With δE free, the **300 kA set describes the shape better**: Δχ² = 91 (|y| < 0.5 m) and 151 (|y| < 1.5 m), still ≳ 50 after scaling by χ²/ndf.
+- The 293 kA set **does not remove the energy offset**: it still needs δE ≈ 0.15–0.17 GeV. A lower current moves the focusing peak down by ~0.06 GeV, which absorbs part of the offset, but the shape gets worse.
+- With δE = 0.25 fixed, as found in section 4, the gap is larger: 198 vs 474, 376 vs 834.
+- The amplitude cannot decide: κ moves by ~5% with the |y| window, which is unknown, and it is close to 1 for both sets with one of the two windows.
+- So the earlier support for 293 kA ("μ ≈ 1 on axis with the 293 kA set", section 7 of [[HornCurrent table vs dk2nu fluxes and SAND table]]) was produced by the energy offset. At δE = 0, a lower current partly mimics the offset.
+
+**Consequence: the slice-to-slice residual of section 6 is mostly the x offset.** Per-slice κ at the best δE, |y| < 1.5 m, 300 kA:
+
+| s | slice 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 1.09 | 1.13 | 1.16 | 1.13 | 1.01 | 0.94 | 0.91 | 0.86 | 0.86 |
+| +0.5 m | 0.99 | 1.03 | 1.07 | 1.12 | 1.09 | 1.06 | 1.01 | 0.99 | 0.97 |
+
+(errors ±0.013–0.033)
+- At s = 0 the slices 4, 5, 6 give κ = 1.01, 0.94, 0.91, i.e. μ ≈ 0.99, 1.06, 1.10: the "h 8–10% too small in [1,2) and [2,3) m" of section 6. With s = +0.5 m the strong left/right trend disappears.
+- A residual ±6% bump remains, highest in the slices next to the axis (3–5). This is the order of the |y|-window effect, and the true y region of the table is not known.
+
+![[2026-12-16_hc-293kA-xoffset-numu.png]]
+*Common fit over slices 0–8, νμ, vs the x offset s. Left: χ²min/ndf; middle: best δE; right: κ at the best δE. Blue 300 kA, red 293 kA; dashed |y| < 0.5 m, solid |y| < 1.5 m.*
+
+### Conclusions of section 7
+
+1. The **SAND table is free of the energy offset** (δE = +0.01–0.05 GeV, against +0.20–0.28 for the original in the same test). Results obtained with it stand.
+2. The **original table**: built from the **300 kA** set (not 293 kA), with slices in **ND-LAr coordinates (+0.5 m)** and the energy axis offset by **~0.22 GeV**. Once these two are accounted for, the amplitude agrees within ~5–10% depending on the slice and on the (unknown) |y| window.
+3. For SAND with caffluxweighter and the original table, both defects apply: wrong energy (0.22 GeV) and slices off by 0.5 m with respect to the beam axis in SAND. The SAND table has neither.
 
 ## Open points
 
@@ -269,11 +427,13 @@ For SAND-xy the shifted version is rebuilt from the per-point spectra, with h ta
   - the fine binning and how it was merged;
   - how the edges were built (the extra empty bin, and the zero-width bin from slice 12 on).
 - [ ] Check the other Focussing parameters, where ±1σ dk2nu samples exist.
-- [ ] Redo the amplitude μ fit and the current scan of section 12 with h(E − 0.25).
-- [ ] Understand the residual in slices [1,2) and [2,3) m after the shift (−0.3 / −0.4% at 3.5–4.5 GeV, +0.2% above 5 GeV): y extent (I use |y| < 1.5 m), z, or a real difference.
+- [x] Redo the amplitude μ fit with h(E − 0.25) → μ = 1.00–1.05 for slice and SAND averages (section 6).
+- [ ] Redo the current scan of section 12 with h(E − 0.25).
+- [x] Understand the residual in slices [1,2) and [2,3) m after the shift (μ = 1.08–1.10 there, section 6) → mostly the 0.5 m x offset of the table slices (section 7b). A ±6% bump near the axis remains, of the size of the unknown |y|-window effect.
 - [ ] Rerun SAND-xy exactly with the shift (nominal only, 200 jobs, `batch/hc_sandxy.sub`), so it no longer depends on the x_SAND-slice approximation.
 - [ ] Check the effect of the `potnum` correlation on the errors: sum the weights per (file, potnum, bin) before squaring.
-- [ ] Decide whether the SAND table ([[HornCurrent table vs dk2nu fluxes and SAND table#9. SAND version of the HornCurrent table]]) inherits the offset or was built independently.
+- [x] Decide whether the SAND table ([[HornCurrent table vs dk2nu fluxes and SAND table#9. SAND version of the HornCurrent table]]) inherits the offset → no: δE = +0.01–0.05 GeV (section 7a).
+- [x] 293 kA set and 0.5 m x offset, with δE free → 300 kA preferred, 0.5 m offset confirmed (section 7b).
 
 ## Scripts (`beam_monitoring/flux-files-studies/`)
 
@@ -285,7 +445,11 @@ For SAND-xy the shifted version is rebuilt from the per-point spectra, with h ta
 | `hc_sand_xy_map_discrepancy.py` | per-point map, 2.25–4.5 GeV |
 | `hc_h_dk2nu.py [pdg]` | method B: h_dk2nu, s_dk2nu, h_file vs h_dk2nu(E) and (E + 0.25) |
 | `hc_dE_fit.py [pdg] [sigma_file%]` | continuous fit of δE, constant vs scale vs a + bE, closure test |
+| `hc_mu_fit.py [scratch] [EMIN EMAX]` | amplitude fit R − 1 = μ(P − 1) for the three locations, with and without the shift (runs the three plot scripts in a scratch folder) |
 | `hc_pull_style.py` | common style of the pull pads |
+| `hc_window_fit.py` | common: h_dk2nu in arbitrary windows, fit h_table = κ·h_dk2nu(E + δE) with κ profiled |
+| `hc_sandtable_offset.py [pdg]` | section 7a: SAND table and original vs h_dk2nu at the SAND grid, δE scan |
+| `hc_293kA_xoffset.py [pdg]` | section 7b: 300 vs 293 kA set, x offset s, \|y\| window, common δE and κ over slices 0–8 (uses the 2026-12-04 parts in `flux_level_check/`) |
 
 Working notes, in Italian: `flux-files-studies/HANDOFF_horncurrent_2026-12-16.md`.
 
