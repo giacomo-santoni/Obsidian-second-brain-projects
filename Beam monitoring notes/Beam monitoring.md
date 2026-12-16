@@ -6,3 +6,4 @@
 - [[POT scan]]
 - [[Meeting with Zarko 2026-12-10]]
 - [[About statistical error propagation]]
+- [[HornCurrent weights - location tests and 0.25 GeV energy offset]]

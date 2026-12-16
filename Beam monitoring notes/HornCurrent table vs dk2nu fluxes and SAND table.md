@@ -655,6 +655,7 @@ Eight currents, from 280 to 303 kA. Per table bin, flux(I) is fitted with a quad
 
 ## Related
 
+- [[HornCurrent weights - location tests and 0.25 GeV energy offset]] (2026-12-15/16: h is offset by ~0.25 GeV in energy)
 - [[About statistical error propagation]]
 - [[HornCurrent reweight vs varied sample]]
 - [[Flux systematics weights]]
