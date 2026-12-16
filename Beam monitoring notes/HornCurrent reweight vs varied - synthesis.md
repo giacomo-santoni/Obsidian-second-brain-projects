@@ -64,7 +64,7 @@ The event level could not see the offset: its effect is ≲ 1% of the flux, even
 
 ## Takeaways
 
-1. **Main, reportable result:** the HornCurrent h in the official 2023 file have the energy axis shifted by ~0.25 GeV, and the slices are 0.5 m off the beam axis (ND-LAr convention). Once corrected, the amplitude is right to a few % on the central slice and on SAND. Report it to the `duneanafluxtools` / pweather maintainers: it affects every ND analysis using these weights.
+1. **Main, reportable result:** the HornCurrent h in the official 2023 file has the energy axis shifted by ~0.25 GeV, and the slices are 0.5 m off the beam axis (ND-LAr convention). Once corrected, the amplitude is right to a few % on the central slice and on SAND. Report it to the `duneanafluxtools` / pweather maintainers: it affects every ND analysis using these weights.
 2. **The weights can be used** (SAND table, or the official one corrected for the offset). Only HornCurrent is validated; the other parameters are not.
 3. **The event-level test is a sanity check, not a validation.** It excludes large errors but goes no further than ~40% of the effect, limited by MC statistics and by the nominal flux noise (reused dk2nu files).
 4. **Next productions:** nominal with distinct dk2nu files (≥ 1000, no reuse), events scaled accordingly, flux noise in the fit (bootstrap per file). Give Zarko a day's notice before big productions (g4lbnf tag), sort out the ROOT version with Alex.
