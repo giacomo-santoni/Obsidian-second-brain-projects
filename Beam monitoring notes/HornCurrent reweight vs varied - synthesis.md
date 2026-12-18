@@ -71,11 +71,9 @@ The event level could not see the offset: its effect is ≲ 1% of the flux, even
 
 ## Takeaways
 
-
 1. **Main, reportable result:** the HornCurrent h in the official 2023 file have the energy axis shifted by ~0.20 GeV, and the slices must be read in the distance from the beam axis with a −0.6 m offset, not in |x|. Once corrected, the normalisation is right to 1–3% of the effect everywhere in SAND (GENIE-level closure, νμ FHC). Report it to the `duneanafluxtools` / pweather maintainers: it affects every ND analysis using these weights.
 2. **The weights can be used:** the official table with the r_beam rule, computed in the analysis with `hc_weight.py` until duneanafluxtools is patched. Only HornCurrent νμ FHC is validated; the other parameters and flavours are not.
 3. **The event-level test with independent varied samples is a sanity check, not a validation.** It excludes large errors but is limited by MC statistics (±5% on μ with ~10M GENIE events). The strong test is the closure on the **same** GENIE events with the true flux ratio from a dk2nu grid: ~0.2% on μ, with the real vertex distribution instead of hand-chosen locations.
->>>>>>> 3ed1b30 (sync from neutrino01 17:40)
 4. **Next productions:** nominal with distinct dk2nu files (≥ 1000, no reuse), events scaled accordingly, flux noise in the fit (bootstrap per file). Give Zarko a day's notice before big productions (g4lbnf tag), sort out the ROOT version with Alex.
 5. **Natural next step** (Zarko): with weights reliable to a few %, a horn-current scan to find the smallest change SAND sees in 12 h / 1 day / 1 week, and a linearity check over several values.
 
